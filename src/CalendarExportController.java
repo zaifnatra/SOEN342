@@ -80,9 +80,7 @@ public final class CalendarExportController {
                 : startDate;
 
         return appointmentDB.findAll().stream()
-                .filter(appointment ->
-                        "confirmed".equalsIgnoreCase(
-                                appointment.getStatus()))
+                .filter(Appointment::isConfirmed)
                 .filter(appointment ->
                         !appointment.getSlot().getDate()
                                 .isBefore(effectiveStartDate))

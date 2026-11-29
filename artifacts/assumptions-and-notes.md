@@ -138,3 +138,39 @@ Draft modelling assumptions for the four SSDs below.
   and appointments are booked through the menu; waitlist implementation is deferred.
 - Session data starts empty. Import is explicit, and export saves availability only,
   including booked intervals, without saving patients, referrals or appointment records.
+
+## Iteration III console and calendar export assumptions
+
+- **Actor precondition:** the console is operated by an already-authorized administrative
+  staff member. Authentication and role identification occur outside this workflow.
+  The console has no login or runtime role checks; this assumption is not implemented
+  access control and does not permit patient/professional self-service exports.
+- Each console session starts empty. Import or create availability, register a patient,
+  then book an appointment before exporting. CSV import supplies availability only;
+  calendar export reads bookings made in the current session until persistence is integrated.
+- The export selector chooses exactly one professional, patient, or referral kind.
+  Referral kind means `ProfessionalReferral` or `SpecialityReferral`. The controller
+  supports both, but the console does not yet create/import referrals.
+- Appointment dates/times and the default start date use `America/Montreal`.
+  Start-date filtering includes that entire date and later dates. Output times are UTC.
+- All export modes include the appointment identifier and times, the treating
+  professional's title/name, type and specialty, and the appointment's clinic
+  name/address. Patient names, patient contact/insurance information, diagnoses,
+  and referral reasons are omitted in every mode.
+- No matches produces a message and leaves the output file untouched. The console
+  confirms overwrites. Custom output folders must already exist and be writable.
+- Calendar export creates a local `.ics` file for manual import into a calendar app;
+  it does not sync online calendars, restore application data, or provide persistence.
+- The export issue requires cancellation exclusion. Appointment status now stores
+  `confirmed` or `cancelled`, and every export mode filters to confirmed appointments.
+  Automated tests set cancellation state through `Appointment.cancel()`. Console
+  cancellation, slot rebooking, and waitlist workflows are separate work, outside
+  this export PR.
+- Cancellation does not update previously exported files or events already imported
+  into external calendars. The console exports snapshots, not synchronization updates.
+- **Outstanding integration:** bookings and appointment status remain in memory.
+  Persistence must store status and provide durable appointment IDs to prevent
+  calendar UID reuse across different application sessions.
+- **Outstanding validation:** imports of the iCal4j-generated files into Apple Calendar,
+  Google Calendar, and Outlook remain unverified. Automated parsing and console tests
+  do not replace these application-level checks.
