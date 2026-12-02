@@ -128,6 +128,8 @@ non-critical use cases, their descriptions, and actors.
 
 [SSD assumptions are here](artifacts/assumptions-and-notes.md).
 
+[Class diagrams and mapper connections](artifacts/ClassDiagrams/README.md).
+
 ## Contributing
 
 See the [team workflow](.github/CONTRIBUTING.md) for issue templates, PR guidance,
