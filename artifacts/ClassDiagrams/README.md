@@ -7,7 +7,7 @@
 
 - All 13 concrete mappers inherit from `AbstractMapper`; the shared line ends in a hollow triangle pointing to the parent.
 - Typed attributes show stored references, such as `patientMapper: PatientMapper`. Solid open arrows show navigable associations. This follows lecture 13, slides 12–15 and 23.
-- Dashed open arrows show use-case dependencies on `ClinicalRecordMapper` and `ConsultationMapper`. Repeated class names represent the same classes.
+- Dashed open arrows show use-case dependencies on `ClinicalRecordMapper` and `ConsultationMapper`. Each class appears once, with dependency arrows connected directly to its box.
 - Most operations and domain associations are omitted. Use the main class diagram and interaction diagrams for those details. `Console` accesses concrete mappers, not all subclasses through `AbstractMapper`.
 
 ## Scope
