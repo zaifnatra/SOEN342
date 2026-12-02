@@ -82,10 +82,11 @@ are calendar copies, not a backup that this application can reload.
 
 ### Confidentiality
 
-All three export modes include the appointment identifier and times, a title naming
-the treating professional (for example, `Appointment with Dr Alex One`), a description
-with their professional type and specialty, and the appointment's clinic name/address
-in the calendar location field. Patient names, patient contact information, insurance
+All three export modes include the appointment identifier and times, a description
+with the treating professional's type and specialty, and the appointment's clinic
+name/address in the calendar location field. Professional exports use `Appointment`
+as the title; patient and referral exports name the treating professional (for example,
+`Appointment with Dr Alex One`). Patient names, patient contact information, insurance
 information, diagnoses, and referral reasons are excluded from every export.
 
 Appointment times are converted from the Montreal time zone to UTC. The generated file can be imported into external calendar applications such as Apple Calendar.

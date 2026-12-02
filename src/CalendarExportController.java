@@ -27,7 +27,7 @@ public final class CalendarExportController {
                         .getProfessionalID().equals(professionalID)
         );
 
-        gateway.export(appointments, filePath);
+        gateway.export(appointments, filePath, false);
     }
 
     // Export appointments for a selected patient.
@@ -41,7 +41,7 @@ public final class CalendarExportController {
                         .getPatientID().equals(patientID)
         );
 
-        gateway.export(appointments, filePath);
+        gateway.export(appointments, filePath, true);
     }
 
     // Export appointments associated with a selected referral type.
@@ -67,7 +67,7 @@ public final class CalendarExportController {
                 }
         );
 
-        gateway.export(appointments, filePath);
+        gateway.export(appointments, filePath, true);
     }
 
     // Apply common filtering rules to all export types.

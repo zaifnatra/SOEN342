@@ -153,7 +153,9 @@ public final class CalendarExportTest {
             assertEquals(allowed, event.getProperties().stream().map(Property::getName).collect(Collectors.toSet()));
             assertEquals(allowed.size(), event.getProperties().size(), "No duplicate properties");
             boolean secondProfessional = event.getRequiredProperty(Property.UID).getValue().equals("AP2@soen342");
-            assertEquals(secondProfessional ? "Appointment with Dr Sam Two" : "Appointment with Dr Alex One",
+            String expectedTitle = mode.equals("professional") ? "Appointment"
+                    : secondProfessional ? "Appointment with Dr Sam Two" : "Appointment with Dr Alex One";
+            assertEquals(expectedTitle,
                     event.getRequiredProperty(Property.SUMMARY).getValue());
             assertEquals("Professional type: Specialist\nSpecialty: Cardiology",
                     event.getRequiredProperty(Property.DESCRIPTION).getValue());
@@ -181,7 +183,7 @@ public final class CalendarExportTest {
         AppointmentDB appointments = new AppointmentDB();
         appointments.newAppointment(patient, doctor, location, generalService,
                 slot(doctorSchedule, futureDate, 9), null);
-        new CalendarExportController(appointments).exportByProfessional("H3", futureDate, file);
+        new CalendarExportController(appointments).exportByPatient("P1", futureDate, file);
         List<VEvent> events = readCalendar().getComponents(Component.VEVENT);
         assertEquals(1, events.size());
         assertEquals("Appointment with Dr " + firstName + " " + lastName,

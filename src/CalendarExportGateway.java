@@ -24,10 +24,12 @@ public final class CalendarExportGateway {
      *
      * @param appointments the appointments already selected by the controller
      * @param filePath destination file; an existing file is replaced after validation
+     * @param includeProfessionalInTitle whether to name the treating professional in event titles
      * @throws IllegalArgumentException if no appointments were selected
      * @throws IOException if validation or writing fails
      */
-    public void export(List<Appointment> appointments, Path filePath) throws IOException {
+    public void export(List<Appointment> appointments, Path filePath,
+                       boolean includeProfessionalInTitle) throws IOException {
         if (appointments.isEmpty()) {
             throw new IllegalArgumentException("No appointments match the selected filters. No file was written.");
         }
@@ -45,7 +47,9 @@ public final class CalendarExportGateway {
             VEvent event = new VEvent(
                     slot.getDate().atTime(slot.getStartTime()).atZone(CLINIC_ZONE).toInstant(),
                     slot.getDate().atTime(slot.getEndTime()).atZone(CLINIC_ZONE).toInstant(),
-                    "Appointment with " + professional.getTitle() + " " + professional.getName());
+                    includeProfessionalInTitle
+                            ? "Appointment with " + professional.getTitle() + " " + professional.getName()
+                            : "Appointment");
             // Use only professional/clinic information, never patient or referral text.
             event.add(new Description("Professional type: " + professionalType
                     + "\nSpecialty: " + professional.getSpeciality().getSpecialtyName()));
