@@ -1,7 +1,13 @@
 import java.time.LocalDate;
 import java.time.LocalTime;
+import org.junit.jupiter.api.Test;
 
 public final class ReferralTest {
+    @Test
+    void referralChecks() {
+        main(new String[0]);
+    }
+
     public static void main(String[] args) {
         Patient patient = new Patient("P1", "Test", "Patient", LocalDate.of(2000, 1, 1), "5145550100", null);
         Patient otherPatient = new Patient("P2", "Other", "Patient", LocalDate.of(2000, 1, 1), "5145550101", null);

@@ -1,4 +1,6 @@
 out/
+target/
 exports/
+*.[iI][cC][sS]
 *.class
 .DS_Store

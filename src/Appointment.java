@@ -10,6 +10,7 @@ public final class Appointment {
     private final MedicalService service;
     private final Availability slot;
     private final Referral referral;
+    private String status = "confirmed";
 
     public Appointment(String appointmentID, Patient patient, HealthcareProfessional professional,
                        ClinicLocation clinic, MedicalService service, Availability slot, Referral referral) {
@@ -70,7 +71,16 @@ public final class Appointment {
     }
 
     public String getStatus() {
-        return "confirmed";
+        return status;
+    }
+
+    public boolean isConfirmed() {
+        return "confirmed".equals(status);
+    }
+
+    // Keep the booking and its identity for history; cancelling again has no additional effect.
+    public void cancel() {
+        status = "cancelled";
     }
 
     public boolean overlaps(LocalDate date, LocalTime startTime, LocalTime endTime) {
