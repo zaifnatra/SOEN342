@@ -13,10 +13,13 @@ Note that all SSD assume that the actor is already logged in.
 - We assume healthcare professionals must select an existing appointment before recording a consultation.
 - We assume the system checks whether the healthcare professional is authorized to access the selected appointment.
 - We assume invalid consultation details can be corrected and submitted again.
+- The selected appointment supplies the patient and clinical-record context; the actor does not enter a clinicalRecordID.
+- Unauthorized access returns an error before consultation entry. Rejected details are not saved.
+- Iteration III uses additionalInformation for free-text notes; payment and prescription tracking are excluded.
 
-### Issue Prescription
+### Issue Prescription (excluded from Iteration III)
 
-[View SSD PNG](SSDs/IssuePrescription.png)
+Historical Iteration I notes; prescription tracking is excluded from the current scope.
 
 - We assume healthcare professionals can start a prescription from an existing consultation.
 - We assume medications are added individually, and the prescription is only issued once the healthcare professional finishes adding medications.
@@ -59,10 +62,11 @@ Draft modelling assumptions for the four SSDs below.
 
 ### Register Patient
 
-[View SSD PNG](https://github.com/zaifnatra/SOEN342/blob/c4b0b74dd05a6b7e21ca1e9fd9a6000beb3aa345/artifacts/SSDs/RegisterPatient.png)
+[View SSD PNG](SSDs/RegisterPatient.png)
 
 - The administrative staff member already has permission to register patients.
-- The system generates the unique patientID.
+- The system generates the unique patientID and returns it after successful registration.
+- Successful registration creates the patient and associated clinical record. Rejected input creates neither.
 - Personal and available insurance information are submitted together.
 - Exact required personal fields and validation rules still need team agreement.
 
@@ -108,9 +112,28 @@ Draft modelling assumptions for the four SSDs below.
 
 [View SSD PNG](SSDs/CreateReferral.png)
 
-- We assume that professionalId comes from the healthcare professional loggin.
-- We assume that the healthcare professional knows the patientId.
-- referredTarget is to designate the referred specialty or professional.
+- professionalID identifies the referring professional from the authenticated session.
+- We assume the healthcare professional knows the patientID.
+- referredTarget identifies exactly one existing medical speciality or healthcare professional; both variants use the same SSD.
+- Success returns the referralID, patientID, referredTarget, and approved status, consistent with the fully dressed use case.
+- Invalid input creates no referral and may be corrected and retried. Access denial ends the workflow.
+
+## Iteration III — Export Appointments
+
+[View SSD PNG](SSDs/ExportAppointmentSSD.png)
+
+Requirements from the Iteration III handout, iCal Integration (page 3):
+
+- Administrative staff select a professional, a patient, or a referral type. `criteriaType` identifies that category and `selection` identifies the chosen value.
+- An omitted startDate defaults to today. Export matching booked appointments on or after that date, excluding cancelled appointments.
+- Produce an `.ics` file. Exclude RAMQ numbers, insurance information, diagnoses, and other confidential medical details from every export.
+- Also exclude patient names when exporting a professional's calendar. The feature exports a file for later import; it does not directly send data to a calendar service.
+
+Existing SSD choices retained and clarified:
+
+- No matching appointments produces a dedicated response instead of a successful-file confirmation.
+- Invalid export inputs or file-creation failure produce a failure response with a reason.
+- The actor is already authenticated and authorized; login is outside the SSD.
 
 ## Iteration II domain model
 
