@@ -26,7 +26,10 @@ public class AppointmentMapper extends AbstractMapper<Appointment> {
         return loadOne("SELECT * FROM Appointment WHERE appointmentID = ?", id);
     }
     
-    public List<Appointment> findAll() { return loadMany("SELECT * FROM Appointment ORDER BY appointmentID"); }
+    public List<Appointment> findAll() { 
+        return loadMany("SELECT * FROM Appointment ORDER BY appointmentID"); 
+    }
+    
     public void updateStatus(String appointmentID, String status) { execute("UPDATE Appointment SET status=? WHERE appointmentID=?", Checks.text(status, "Appointment status"), appointmentID); loadedObjects.remove(appointmentID); }
     @Override protected Appointment doLoad(ResultSet r) throws SQLException {
         String id = r.getString("appointmentID");
