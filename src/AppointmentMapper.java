@@ -10,7 +10,7 @@ public class AppointmentMapper extends AbstractMapper<Appointment> {
 
     public boolean hasConflict(String professionalID, LocalDate date, LocalTime start, LocalTime end) {
         return sql(db -> {
-            try (ResultSet row = findRow(db, "SELECT COUNT(*) AS n FROM Appointment a JOIN Availability v ON v.availabilityID=a.availabilityID JOIN Professional_Schedule s ON s.scheduleID=v.scheduleID WHERE s.professionalID=? AND v.date=? AND v.startTime<? AND ?<v.endTime", professionalID, date.toString(), end.toString(), start.toString())) {
+            try (ResultSet row = findRow(db, "SELECT COUNT(*) AS n FROM Appointment a JOIN Availability v ON v.availabilityID=a.availabilityID JOIN Professional_Schedule s ON s.scheduleID=v.scheduleID WHERE a.status <> 'cancelled' AND s.professionalID=? AND v.date=? AND v.startTime<? AND ?<v.endTime", professionalID, date.toString(), end.toString(), start.toString())) {
                 row.next(); return row.getLong("n") > 0;
             }
         });
@@ -19,7 +19,7 @@ public class AppointmentMapper extends AbstractMapper<Appointment> {
     public Appointment newAppointment(Patient patient, HealthcareProfessional professional, ClinicLocation clinic, MedicalService service, Availability slot, Referral referral) {
         if (!slot.getSchedule().getProfessional().equals(professional) || !slot.getSchedule().getClinic().equals(clinic)) throw new IllegalArgumentException("The slot does not belong to that professional and clinic.");
         if (hasConflict(professional.getProfessionalID(), slot.getDate(), slot.getStartTime(), slot.getEndTime())) throw new IllegalArgumentException("The professional already has an appointment during this time.");
-        if (findAll().stream().anyMatch(a -> a.getPatient().equals(patient) && a.overlaps(slot.getDate(), slot.getStartTime(), slot.getEndTime()))) throw new IllegalArgumentException("The patient already has an appointment during this time.");
+        if (findAll().stream().anyMatch(a -> a.isConfirmed() && a.getPatient().equals(patient) && a.overlaps(slot.getDate(), slot.getStartTime(), slot.getEndTime()))) throw new IllegalArgumentException("The patient already has an appointment during this time.");
         if ((service.isReferralRequired() && referral == null) || (referral != null && !referral.isValidFor(patient, professional, service))) throw new IllegalArgumentException("A valid referral for this patient and professional/specialty is required.");
         String id = id("AP");
         execute("INSERT INTO Appointment VALUES (?, ?, ?, ?, ?, ?, ?, ?)", id, patient.getPatientID(), professional.getProfessionalID(), clinic.getLocationID(), service.getServiceID(), slot.getAvailabilityID(), referral == null ? null : referral.getReferralID(), "confirmed");

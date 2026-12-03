@@ -14,8 +14,13 @@ public class ReferralMapper extends AbstractMapper<Referral> {
                                 HealthcareProfessional targetProfessional, MedicalSpeciality targetSpeciality) {
         if ((targetProfessional == null) == (targetSpeciality == null)) throw new IllegalArgumentException("Choose exactly one referral target.");
         String id = id("R");
+        // Run domain validation before changing persistent state.
+        Referral candidate = targetProfessional != null
+                ? new ProfessionalReferral(id, patient, referring, priority, reason, targetProfessional)
+                : new SpecialityReferral(id, patient, referring, priority, reason, targetSpeciality);
         execute("INSERT INTO Referral VALUES (?, ?, ?, ?, ?, ?, ?, ?)", id, patient.getPatientID(), referring.getProfessionalID(), targetProfessional == null ? null : targetProfessional.getProfessionalID(), targetSpeciality == null ? null : targetSpeciality.getSpecialtyID(), priority, reason, "approved");
-        return find(id);
+        loadedObjects.put(id, candidate);
+        return candidate;
     }
 
     public List<Referral> findAll() { 
