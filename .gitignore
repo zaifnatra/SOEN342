@@ -4,3 +4,4 @@ exports/
 *.[iI][cC][sS]
 *.class
 .DS_Store
+data/clinic.db

@@ -13,20 +13,20 @@ import java.util.List;
 
 public class AvailabilityCSV {
     private static final List<String> HEADERS = List.of("First Name", "Last Name", "Title", "Type", "Specialty", "Date", "Start", "End");
-    private final AvailabilityDB availabilityDB;
-    private final ProfessionalScheduleDB professionalScheduleDB;
-    private final HealthcareProfessionalDB healthcareProfessionalDB;
-    private final MedicalSpecialityDB medicalSpecialityDB;
-    private final ClinicLocationDB clinicLocationDB;
+    private final AvailabilityMapper availabilityMapper;
+    private final ProfessionalScheduleMapper professionalScheduleMapper;
+    private final HealthcareProfessionalMapper healthcareProfessionalMapper;
+    private final MedicalSpecialityMapper medicalSpecialityMapper;
+    private final ClinicLocationMapper clinicLocationMapper;
 
-    public AvailabilityCSV(AvailabilityDB availabilityDB, ProfessionalScheduleDB professionalScheduleDB,
-                           HealthcareProfessionalDB healthcareProfessionalDB, MedicalSpecialityDB medicalSpecialityDB,
-                           ClinicLocationDB clinicLocationDB) {
-        this.availabilityDB = availabilityDB;
-        this.professionalScheduleDB = professionalScheduleDB;
-        this.healthcareProfessionalDB = healthcareProfessionalDB;
-        this.medicalSpecialityDB = medicalSpecialityDB;
-        this.clinicLocationDB = clinicLocationDB;
+    public AvailabilityCSV(AvailabilityMapper availabilityMapper, ProfessionalScheduleMapper professionalScheduleMapper,
+                           HealthcareProfessionalMapper healthcareProfessionalMapper, MedicalSpecialityMapper medicalSpecialityMapper,
+                           ClinicLocationMapper clinicLocationMapper) {
+        this.availabilityMapper = availabilityMapper;
+        this.professionalScheduleMapper = professionalScheduleMapper;
+        this.healthcareProfessionalMapper = healthcareProfessionalMapper;
+        this.medicalSpecialityMapper = medicalSpecialityMapper;
+        this.clinicLocationMapper = clinicLocationMapper;
     }
 
     public int importFromCSV(String filePath) throws IOException {
@@ -40,7 +40,7 @@ public class AvailabilityCSV {
             throw new IllegalArgumentException("CSV headers must be: " + String.join(",", HEADERS) + " (plus optional Clinic).");
         }
         List<CsvSlot> known = new ArrayList<>();
-        for (Availability slot : availabilityDB.findAll()) {
+        for (Availability slot : availabilityMapper.findAll()) {
             known.add(CsvSlot.from(slot));
         }
         List<CsvSlot> pending = new ArrayList<>();
@@ -77,13 +77,13 @@ public class AvailabilityCSV {
         }
         List<Availability> slots = new ArrayList<>();
         for (CsvSlot row : pending) {
-            MedicalSpeciality speciality = medicalSpecialityDB.findOrCreate(row.specialty());
-            HealthcareProfessional professional = healthcareProfessionalDB.findOrCreate(row.firstName(), row.lastName(), row.title(), speciality, row.type());
-            ClinicLocation clinic = clinicLocationDB.findOrCreate(row.clinic());
-            ProfessionalSchedule schedule = professionalScheduleDB.findOrCreate(professional, clinic);
+            MedicalSpeciality speciality = medicalSpecialityMapper.findOrCreate(row.specialty());
+            HealthcareProfessional professional = healthcareProfessionalMapper.findOrCreate(row.firstName(), row.lastName(), row.title(), speciality, row.type());
+            ClinicLocation clinic = clinicLocationMapper.findOrCreate(row.clinic());
+            ProfessionalSchedule schedule = professionalScheduleMapper.findOrCreate(professional, clinic);
             slots.add(new Availability(schedule, row.date(), row.start(), row.end()));
         }
-        availabilityDB.addAll(slots);
+        availabilityMapper.addAll(slots);
         return slots.size();
     }
 
@@ -91,7 +91,7 @@ public class AvailabilityCSV {
         List<String> headers = new ArrayList<>(HEADERS);
         headers.add("Clinic");
         StringBuilder text = new StringBuilder(Csv.writeRow(headers));
-        List<Availability> slots = availabilityDB.findAll();
+        List<Availability> slots = availabilityMapper.findAll();
         for (Availability slot : slots) {
             CsvSlot row = CsvSlot.from(slot);
             text.append(Csv.writeRow(List.of(row.firstName(), row.lastName(), row.title(), row.type().name(), row.specialty(),
@@ -138,7 +138,7 @@ public class AvailabilityCSV {
     }
 
     private void validateProfessional(CsvSlot row) {
-        HealthcareProfessional existing = healthcareProfessionalDB.findByName(row.firstName(), row.lastName());
+        HealthcareProfessional existing = healthcareProfessionalMapper.findByName(row.firstName(), row.lastName());
         if (existing != null && (!existing.getTitle().equalsIgnoreCase(row.title()) || existing.getType() != row.type()
                 || !existing.getSpeciality().getSpecialtyName().equalsIgnoreCase(row.specialty()))) {
             throw new IllegalArgumentException("This professional already has different title/type/specialty details.");

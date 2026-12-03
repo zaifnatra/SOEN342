@@ -11,20 +11,21 @@ import java.util.NoSuchElementException;
 import java.util.Scanner;
 
 public class Console {
-    private final PatientDB patientDB = new PatientDB();
-    private final HealthcareProfessionalDB healthcareProfessionalDB = new HealthcareProfessionalDB();
-    private final MedicalSpecialityDB medicalSpecialityDB = new MedicalSpecialityDB();
-    private final ClinicLocationDB clinicLocationDB = new ClinicLocationDB();
-    private final ProfessionalScheduleDB professionalScheduleDB = new ProfessionalScheduleDB();
-    private final MedicalServiceDB medicalServiceDB = new MedicalServiceDB();
-    private final ReferralDB referralDB = new ReferralDB();
-    private final AppointmentDB appointmentDB = new AppointmentDB();
+    private final MapperContext mappers = new MapperContext();
+    private final PatientMapper patientMapper = mappers.patientMapper;
+    private final HealthcareProfessionalMapper healthcareProfessionalMapper = mappers.healthcareProfessionalMapper;
+    private final MedicalSpecialityMapper medicalSpecialityMapper = mappers.medicalSpecialityMapper;
+    private final ClinicLocationMapper clinicLocationMapper = mappers.clinicLocationMapper;
+    private final ProfessionalScheduleMapper professionalScheduleMapper = mappers.professionalScheduleMapper;
+    private final MedicalServiceMapper medicalServiceMapper = mappers.medicalServiceMapper;
+    private final ReferralMapper referralMapper = mappers.referralMapper;
+    private final AppointmentMapper appointmentMapper = mappers.appointmentMapper;
     private final CalendarExportController calendarExportController =
-        new CalendarExportController(appointmentDB);
-    private final AvailabilityDB availabilityDB = new AvailabilityDB(appointmentDB);
-    private final RegisterPatientController registerPatientController = new RegisterPatientController(patientDB);
-    private final AvailabilityCSV availabilityCSV = new AvailabilityCSV(availabilityDB, professionalScheduleDB,
-            healthcareProfessionalDB, medicalSpecialityDB, clinicLocationDB);
+        new CalendarExportController(appointmentMapper);
+    private final AvailabilityMapper availabilityMapper = mappers.availabilityMapper;
+    private final RegisterPatientController registerPatientController = new RegisterPatientController(patientMapper);
+    private final AvailabilityCSV availabilityCSV = new AvailabilityCSV(availabilityMapper, professionalScheduleMapper,
+            healthcareProfessionalMapper, medicalSpecialityMapper, clinicLocationMapper);
     private final Scanner input = new Scanner(System.in);
 
     public static void main(String[] args) {
@@ -35,7 +36,7 @@ public class Console {
         printHeading("SOEN 342 - Clinic Proof of Concept");
         while (true) {
             printHeading("Main menu");
-            if (patientDB.findAll().isEmpty()) {
+            if (patientMapper.findAll().isEmpty()) {
                 System.out.println("""
                         To test the functionality of the code, first register a patient (option 3).
                         Then continue with the rest of the options.
@@ -53,7 +54,7 @@ public class Console {
                     7. Export to CSV
                     8. Export booked appointments to iCalendar (.ics)
 
-                    0. Exit (discard session data)
+                    0. Exit
                     """);
             try {
                 switch (ask("Option")) {
@@ -66,7 +67,7 @@ public class Console {
                     case "7" -> exportAvailability();
                     case "8" -> exportCalendar(); 
                     case "0" -> {
-                        System.out.println("Goodbye. Session data is discarded; exported CSV files remain.");
+                        System.out.println("Goodbye. Application data is saved in data/clinic.db.");
                         return;
                     }
                     default -> System.out.println("Choose a menu number from 0 to 8.");
@@ -82,31 +83,31 @@ public class Console {
 
     public Appointment bookAppointment(String patientID, String professionalID, String clinicLocationID,
                                        String serviceType, LocalDateTime requestedDateTime, String referralID) {
-        Patient patient = Checks.required(patientDB.find(patientID), "Patient");
-        HealthcareProfessional professional = Checks.required(healthcareProfessionalDB.find(professionalID), "Professional");
-        ClinicLocation clinic = Checks.required(clinicLocationDB.find(clinicLocationID), "Clinic");
-        MedicalService service = Checks.required(medicalServiceDB.find(serviceType), "Service");
+        Patient patient = Checks.required(patientMapper.find(patientID), "Patient");
+        HealthcareProfessional professional = Checks.required(healthcareProfessionalMapper.find(professionalID), "Professional");
+        ClinicLocation clinic = Checks.required(clinicLocationMapper.find(clinicLocationID), "Clinic");
+        MedicalService service = Checks.required(medicalServiceMapper.find(serviceType), "Service");
         Checks.required(requestedDateTime, "Appointment date/time");
         Availability slot = searchAvailability(professionalID, clinicLocationID, requestedDateTime,
                 requestedDateTime.toLocalDate().plusDays(1).atStartOfDay()).stream()
                 .filter(available -> available.getStart().equals(requestedDateTime)).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("No free slot starts at the requested time."));
         Referral referral = referralID == null || referralID.isBlank() ? null
-                : Checks.required(referralDB.find(referralID), "Referral");
-        return appointmentDB.newAppointment(patient, professional, clinic, service, slot, referral);
+                : Checks.required(referralMapper.find(referralID), "Referral");
+        return appointmentMapper.newAppointment(patient, professional, clinic, service, slot, referral);
     }
 
     public List<Availability> searchAvailability(String professionalID, String clinicLocationID,
                                                  LocalDateTime from, LocalDateTime to) {
-        return availabilityDB.findAvailable(professionalID, clinicLocationID, from, to);
+        return availabilityMapper.findAvailable(professionalID, clinicLocationID, from, to);
     }
 
     public List<Availability> makeAvailability(String professionalID, String clinicLocationID, LocalDate dateFrom,
                                                LocalDate dateTo, String repetitionPattern, LocalTime startTime, LocalTime endTime) {
-        ProfessionalSchedule schedule = Checks.required(professionalScheduleDB.find(professionalID, clinicLocationID),
+        ProfessionalSchedule schedule = Checks.required(professionalScheduleMapper.find(professionalID, clinicLocationID),
                 "Professional's schedule at this clinic (register the professional at the clinic first)");
         List<Availability> slots = schedule.makeAvailability(dateFrom, dateTo, repetitionPattern, startTime, endTime);
-        availabilityDB.addAll(slots);
+        availabilityMapper.addAll(slots);
         return slots;
     }
 
@@ -139,15 +140,15 @@ public class Console {
         ProfessionalType type = choose(List.of(ProfessionalType.values()), "Professional type");
         String specialty = Checks.text(ask("Specialty"), "Specialty");
         String address = Checks.text(ask("Clinic name/address"), "Clinic name/address");
-        HealthcareProfessional existing = healthcareProfessionalDB.findByName(firstName, lastName);
+        HealthcareProfessional existing = healthcareProfessionalMapper.findByName(firstName, lastName);
         if (existing != null && (!existing.getTitle().equalsIgnoreCase(title)
                 || existing.getType() != type || !existing.getSpeciality().getSpecialtyName().equalsIgnoreCase(specialty))) {
             throw new IllegalArgumentException("This professional already has different title/type/specialty details.");
         }
-        HealthcareProfessional professional = healthcareProfessionalDB.findOrCreate(firstName, lastName, title,
-                medicalSpecialityDB.findOrCreate(specialty), type);
-        ClinicLocation clinic = clinicLocationDB.findOrCreate(address);
-        professionalScheduleDB.findOrCreate(professional, clinic);
+        HealthcareProfessional professional = healthcareProfessionalMapper.findOrCreate(firstName, lastName, title,
+                medicalSpecialityMapper.findOrCreate(specialty), type);
+        ClinicLocation clinic = clinicLocationMapper.findOrCreate(address);
+        professionalScheduleMapper.findOrCreate(professional, clinic);
         System.out.println("Registered " + professional + " at " + clinic);
     }
 
@@ -165,9 +166,9 @@ public class Console {
         printHeading("Making Availability");
         System.out.println("Create appointment slots for a healthcare professional (not a patient booking).");
         System.out.println("Whose availability do you want to add?");
-        HealthcareProfessional professional = choose(healthcareProfessionalDB.findAll(), "Professional");
-        List<ClinicLocation> clinics = clinicLocationDB.findAll().stream()
-                .filter(clinic -> professionalScheduleDB.find(professional.getProfessionalID(), clinic.getLocationID()) != null).toList();
+        HealthcareProfessional professional = choose(healthcareProfessionalMapper.findAll(), "Professional");
+        List<ClinicLocation> clinics = clinicLocationMapper.findAll().stream()
+                .filter(clinic -> professionalScheduleMapper.find(professional.getProfessionalID(), clinic.getLocationID()) != null).toList();
         System.out.println("Where will " + professional.getTitle() + " " + professional.getName() + " see patients?");
         System.out.println("Only clinics registered for this professional are listed. Use option 2 to add another workplace.");
         ClinicLocation clinic = choose(clinics, "Clinic location");
@@ -185,8 +186,8 @@ public class Console {
 
     private void searchAvailability() {
         printHeading("Searching for Availability");
-        HealthcareProfessional professional = chooseOptional(healthcareProfessionalDB.findAll(), "Professional (0 = all)");
-        ClinicLocation clinic = chooseOptional(clinicLocationDB.findAll(), "Clinic (0 = all)");
+        HealthcareProfessional professional = chooseOptional(healthcareProfessionalMapper.findAll(), "Professional (0 = all)");
+        ClinicLocation clinic = chooseOptional(clinicLocationMapper.findAll(), "Clinic (0 = all)");
         System.out.println("Enter the first and last search dates separately. Both dates are included; repeat the date for one day only.");
         LocalDate from = askDate("First date to search");
         LocalDate to = askLastDate(from);
@@ -197,12 +198,12 @@ public class Console {
     private void bookAppointment() {
         printHeading("Booking an appointment");
         System.out.println("Choose the patient, then an unbooked slot showing the professional, clinic, date and time.");
-        Patient patient = choose(patientDB.findAll(), "Patient to book for");
+        Patient patient = choose(patientMapper.findAll(), "Patient to book for");
         Availability slot = choose(searchAvailability(null, null, LocalDateTime.MIN, LocalDateTime.MAX), "Appointment slot");
-        MedicalService service = choose(medicalServiceDB.findAll(), "Type of consultation");
+        MedicalService service = choose(medicalServiceMapper.findAll(), "Type of consultation");
         String referralID = null;
         if (service.isReferralRequired()) {
-            List<Referral> eligible = referralDB.findAll().stream()
+            List<Referral> eligible = referralMapper.findAll().stream()
                     .filter(referral -> referral.isValidFor(patient, slot.getSchedule().getProfessional(), service)).toList();
             if (eligible.isEmpty()) {
                 throw new IllegalArgumentException("This consultation requires a referral. Referral creation is not available "
@@ -245,7 +246,7 @@ private void exportCalendar() throws IOException {
     switch (option) {
         case 1 -> {
             HealthcareProfessional professional = choose(
-                    healthcareProfessionalDB.findAll(),
+                    healthcareProfessionalMapper.findAll(),
                     "Healthcare professional");
 
             selectedID = professional.getProfessionalID();
@@ -253,7 +254,7 @@ private void exportCalendar() throws IOException {
 
         case 2 -> {
             Patient patient = choose(
-                    patientDB.findAll(), "Patient");
+                    patientMapper.findAll(), "Patient");
 
             selectedID = patient.getPatientID();
         }
