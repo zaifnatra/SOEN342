@@ -36,7 +36,7 @@ public final class ProfessionalSchedule {
         return List.copyOf(availabilities);
     }
 
-    // Called by AvailabilityDB only after the batch has passed overlap validation.
+    // Called by AvailabilityMapper only after the batch has passed overlap validation.
     void addAvailability(Availability availability) {
         availabilities.add(Checks.required(availability, "Availability"));
     }

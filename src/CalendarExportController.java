@@ -8,11 +8,11 @@ import java.util.function.Predicate;
 
 public final class CalendarExportController {
 
-    private final AppointmentDB appointmentDB;
+    private final AppointmentMapper appointmentMapper;
     private final CalendarExportGateway gateway;
 
-    public CalendarExportController(AppointmentDB appointmentDB) {
-        this.appointmentDB = appointmentDB;
+    public CalendarExportController(AppointmentMapper appointmentMapper) {
+        this.appointmentMapper = appointmentMapper;
         this.gateway = new CalendarExportGateway();
     }
 
@@ -79,7 +79,7 @@ public final class CalendarExportController {
                 ? LocalDate.now(ZoneId.of("America/Montreal"))
                 : startDate;
 
-        return appointmentDB.findAll().stream()
+        return appointmentMapper.findAll().stream()
                 .filter(Appointment::isConfirmed)
                 .filter(appointment ->
                         !appointment.getSlot().getDate()

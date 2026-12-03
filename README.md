@@ -30,7 +30,9 @@ Press Enter for `availability.csv` (Main Clinic), or enter `availability-second-
 for Second Clinic. You can also place your own availability CSV in `data/`. Register a fictional patient
 with **3**, then book with **6**. Set `JAVA_HOME` if your JDK is not on PATH.
 
-Data stays in memory. CSV exports availability only, not bookings or patients.
+Application records are stored in `data/clinic.db` using SQLite and remain available
+between runs. CSV exports availability only, not bookings or patients. The `.db` file
+is created automatically when the application starts.
 Each availability interval is one bookable slot. The console is operated by an
 already-authorized administrative staff member; authentication and role identification
 are preconditions outside this workflow, not checks implemented by the console.
@@ -116,10 +118,12 @@ Manual import checks remain pending for Apple Calendar, Google Calendar, and Out
 
 - Appointment status supports `confirmed` and `cancelled`, and exports exclude cancelled records.
   The console cancellation and waitlist workflows are separate work; they are not included in this export PR.
-- Bookings and status remain in memory until persistence is integrated.
+- The PoC persists its implemented patient, professional, clinic, schedule, availability,
+  referral, service, and appointment data in SQLite. The schema does not yet cover
+  waitlists, resources, consultations, clinical records, or administrative staff.
 - The console assumes authorized staff and does not enforce roles.
 - Referral export is tested with constructed referrals; the console does not yet create/import them.
-- Appointment IDs restart each session. Persistence must provide durable unique identities so unrelated appointments do not reuse calendar UIDs.
+- Appointment IDs are persisted and remain stable across application restarts.
 
 ## Use Cases
 

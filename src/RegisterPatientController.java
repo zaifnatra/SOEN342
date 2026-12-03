@@ -1,10 +1,10 @@
 import java.util.Map;
 
 public class RegisterPatientController {
-    private final PatientDB patientDB;
+    private final PatientMapper patientMapper;
 
-    public RegisterPatientController(PatientDB patientDB) {
-        this.patientDB = patientDB;
+    public RegisterPatientController(PatientMapper patientMapper) {
+        this.patientMapper = patientMapper;
     }
 
     public Patient registerPatient(Map<String, String> personalInformation, Map<String, String> insuranceInformation) {
@@ -13,6 +13,6 @@ public class RegisterPatientController {
         }
         InsuranceInformation insurance = insuranceInformation == null ? null : new InsuranceInformation(
                 insuranceInformation.get("insuranceNumber"), insuranceInformation.get("insuranceType"));
-        return patientDB.createPatient(personalInformation, insurance);
+        return patientMapper.createPatient(personalInformation, insurance);
     }
 }
