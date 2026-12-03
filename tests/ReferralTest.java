@@ -17,7 +17,7 @@ public final class ReferralTest {
         HealthcareProfessional colleague = new HealthcareProfessional("H2", "Sam", "Two", "Dr", cardiology, ProfessionalType.Specialist);
         HealthcareProfessional other = new HealthcareProfessional("H3", "Lee", "Three", "Dr", dermatology, ProfessionalType.Specialist);
         MedicalService service = new MedicalService("M1", "Consultation", true);
-        ReferralDB referrals = new ReferralDB();
+        ReferralMapper referrals = new InMemoryReferralMapper();
 
         Referral professional = referrals.newReferral(patient, other, "normal", "Consultation", target, null);
         Referral speciality = referrals.newReferral(patient, other, "normal", "Consultation", null, cardiology);
@@ -52,17 +52,17 @@ public final class ReferralTest {
         Availability slot = new Availability(new ProfessionalSchedule("SC1", target, clinic),
                 LocalDate.of(2030, 1, 1), LocalTime.of(9, 0), LocalTime.of(9, 30));
         for (Referral referral : new Referral[]{professional, speciality}) {
-            AppointmentDB appointments = new AppointmentDB();
+            AppointmentMapper appointments = new InMemoryAppointmentMapper();
             rejects(() -> appointments.newAppointment(otherPatient, target, clinic, service, slot, referral));
             Appointment booked = appointments.newAppointment(patient, target, clinic, service, slot, referral);
             check(booked.getReferral() == referral, "Booking should accept either valid referral kind");
         }
         Availability colleagueSlot = new Availability(new ProfessionalSchedule("SC2", colleague, clinic),
                 LocalDate.of(2030, 1, 1), LocalTime.of(9, 0), LocalTime.of(9, 30));
-        rejects(() -> new AppointmentDB().newAppointment(patient, colleague, clinic, service, colleagueSlot, professional));
+        rejects(() -> new InMemoryAppointmentMapper().newAppointment(patient, colleague, clinic, service, colleagueSlot, professional));
         Availability otherSlot = new Availability(new ProfessionalSchedule("SC3", other, clinic),
                 LocalDate.of(2030, 1, 1), LocalTime.of(9, 0), LocalTime.of(9, 30));
-        rejects(() -> new AppointmentDB().newAppointment(patient, other, clinic, service, otherSlot, speciality));
+        rejects(() -> new InMemoryAppointmentMapper().newAppointment(patient, other, clinic, service, otherSlot, speciality));
         System.out.println("Referral tests passed.");
     }
 

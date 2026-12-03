@@ -9,7 +9,7 @@ import java.util.List;
 
 public final class AvailabilityMapper extends AbstractMapper<Availability> {
     AvailabilityMapper(MapperContext context) { super(context); }
-    
+
     public void addAll(List<Availability> slots) {
         List<Availability> checked = new ArrayList<>(findAll());
         for (Availability slot : slots) {
@@ -41,7 +41,10 @@ public final class AvailabilityMapper extends AbstractMapper<Availability> {
                 .filter(s -> !context.appointmentMapper.hasConflict(s.getSchedule().getProfessional().getProfessionalID(), s.getDate(), s.getStartTime(), s.getEndTime())).toList();
     }
     
-    public List<Availability> findAll() { return loadMany("SELECT * FROM Availability ORDER BY date, startTime").stream().sorted(Comparator.comparing(Availability::getStart).thenComparing(s -> s.getSchedule().getProfessional().getName())).toList(); }
+    public List<Availability> findAll() { 
+        return loadMany("SELECT * FROM Availability ORDER BY date, startTime").stream().sorted(Comparator.comparing(Availability::getStart).thenComparing(s -> s.getSchedule().getProfessional().getName())).toList(); 
+    }
+    
     @Override protected Availability doLoad(ResultSet r) throws SQLException {
         String id = r.getString("availabilityID");
         return loadedObjects.computeIfAbsent(id, key -> {

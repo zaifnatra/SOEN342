@@ -26,7 +26,7 @@ public final class CalendarExportTest {
     @TempDir Path directory;
     private Path file;
     private CalendarExportController controller;
-    private AppointmentDB appointments;
+    private AppointmentMapper appointments;
     private Patient patient;
     private HealthcareProfessional professional;
     private ClinicLocation clinic;
@@ -53,14 +53,14 @@ public final class CalendarExportTest {
         MedicalService specialistService = new MedicalService("M2", "Specialist consultation", true);
         schedule = new ProfessionalSchedule("SC1", professional, clinic);
         ProfessionalSchedule otherSchedule = new ProfessionalSchedule("SC2", otherProfessional, otherClinic);
-        ReferralDB referrals = new ReferralDB();
+        ReferralMapper referrals = new InMemoryReferralMapper();
         Referral professionalReferral = referrals.newReferral(patient, otherProfessional, "normal",
                 "Confidential clinical reason", professional, null);
         Referral specialityReferral = referrals.newReferral(otherPatient, professional, "normal",
                 "Confidential diagnosis", null, cardiology);
         today = LocalDate.now(ZoneId.of("America/Montreal"));
         futureDate = today.plusDays(10);
-        appointments = new AppointmentDB();
+        appointments = new InMemoryAppointmentMapper();
         appointments.newAppointment(patient, professional, clinic, specialistService,
                 slot(schedule, futureDate, 9), professionalReferral);
         appointments.newAppointment(otherPatient, otherProfessional, otherClinic, specialistService,
@@ -180,7 +180,7 @@ public final class CalendarExportTest {
                 new MedicalSpeciality("S3", specialty), ProfessionalType.FamilyPhysician);
         ClinicLocation location = new ClinicLocation("C3", address);
         ProfessionalSchedule doctorSchedule = new ProfessionalSchedule("SC3", doctor, location);
-        AppointmentDB appointments = new AppointmentDB();
+        AppointmentMapper appointments = new InMemoryAppointmentMapper();
         appointments.newAppointment(patient, doctor, location, generalService,
                 slot(doctorSchedule, futureDate, 9), null);
         new CalendarExportController(appointments).exportByPatient("P1", futureDate, file);
@@ -198,7 +198,7 @@ public final class CalendarExportTest {
     @CsvSource({"2030-01-15, 20300115T140000Z, 20300115T143000Z",
                 "2030-07-15, 20300715T130000Z, 20300715T133000Z"})
     void preservesExactTimesInWinterAndSummer(String date, String start, String end) throws Exception {
-        AppointmentDB appointments = new AppointmentDB();
+        AppointmentMapper appointments = new InMemoryAppointmentMapper();
         appointments.newAppointment(patient, professional, clinic, generalService,
                 slot(schedule, LocalDate.parse(date), 9), null);
         new CalendarExportController(appointments).exportByPatient("P1", LocalDate.parse(date), file);
