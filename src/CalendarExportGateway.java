@@ -52,7 +52,7 @@ public final class CalendarExportGateway {
                             : "Appointment");
             // Use only professional/clinic information, never patient or referral text.
             event.add(new Description("Professional type: " + professionalType
-                    + "\nSpecialty: " + professional.getSpeciality().getSpecialtyName()));
+                    + "\nSpecialty: " + professional.getSpecialityNames()));
             event.add(new Location(appointment.getClinic().getAddress()));
             // Re-exporting the same appointment must preserve its identity.
             event.add(new Uid(appointment.getAppointmentID() + "@soen342"));

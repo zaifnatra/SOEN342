@@ -20,8 +20,7 @@ public abstract class AbstractMapper<T> {
 
     @FunctionalInterface protected interface SqlWork<R> { R apply(Connection connection) throws SQLException; }
     protected <R> R sql(SqlWork<R> work) {
-        try (Connection db = connection.getConnection()) { return work.apply(db); }
-        catch (SQLException e) { throw DatabaseConnection.persistenceError("operation", e); }
+        return connection.read(work::apply);
     }
 
     protected int execute(String query, Object... args) {
@@ -56,6 +55,8 @@ public abstract class AbstractMapper<T> {
             return List.copyOf(result);
         });
     }
+
+    void clearCache() { loadedObjects.clear(); }
 
     protected String id(String prefix) { 
         return prefix + "-" + java.util.UUID.randomUUID(); 

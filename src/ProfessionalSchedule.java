@@ -38,7 +38,13 @@ public final class ProfessionalSchedule {
 
     // Called by AvailabilityMapper only after the batch has passed overlap validation.
     void addAvailability(Availability availability) {
-        availabilities.add(Checks.required(availability, "Availability"));
+        Checks.required(availability, "Availability");
+        if (availabilities.stream().noneMatch(a -> a.getAvailabilityID().equals(availability.getAvailabilityID())))
+            availabilities.add(availability);
+    }
+
+    void removeAvailability(Availability slot) {
+        availabilities.removeIf(a -> a.getAvailabilityID().equals(slot.getAvailabilityID()));
     }
 
     // Equality uses stable identity, including when descriptive fields are edited.

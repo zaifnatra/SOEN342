@@ -13,6 +13,10 @@ public class RegisterPatientController {
         }
         InsuranceInformation insurance = insuranceInformation == null ? null : new InsuranceInformation(
                 insuranceInformation.get("insuranceNumber"), insuranceInformation.get("insuranceType"));
-        return patientMapper.createPatient(personalInformation, insurance);
+        return patientMapper.context.transaction(() -> {
+            Patient patient = patientMapper.createPatient(personalInformation, insurance);
+            patient.setClinicalRecord(patientMapper.context.clinicalRecordMapper.findOrCreate(patient));
+            return patient;
+        });
     }
 }

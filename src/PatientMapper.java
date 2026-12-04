@@ -21,15 +21,33 @@ public final class PatientMapper extends AbstractMapper<Patient> {
         return find(id);
     }
     
+    public List<Patient> search(String query) {
+        String term = Checks.text(query, "Search").toLowerCase(java.util.Locale.ROOT);
+        return findAll().stream().filter(p -> p.getFirstName().toLowerCase(java.util.Locale.ROOT).contains(term)
+                || p.getLastName().toLowerCase(java.util.Locale.ROOT).contains(term)
+                || p.getPhoneNumber().contains(term) || p.getDateOfBirth().toString().equals(term)
+                || p.getPatientID().equalsIgnoreCase(term)
+                || (p.getInsuranceInformation() != null && p.getInsuranceInformation().getInsuranceNumber().equalsIgnoreCase(term))).toList();
+    }
+
     public List<Patient> findAll() { return loadMany("SELECT * FROM Patient ORDER BY patientID"); }
     @Override protected Patient doLoad(ResultSet r) throws SQLException {
         String id = r.getString("patientID");
-        return loadedObjects.computeIfAbsent(id, key -> {
+        Patient patient = loadedObjects.computeIfAbsent(id, key -> {
             try {
                 String number = r.getString("insuranceNumber");
                 InsuranceInformation insurance = number == null ? null : new InsuranceInformation(number, r.getString("insuranceType"));
                 return new Patient(id, r.getString("firstName"), r.getString("lastName"), LocalDate.parse(r.getString("dateOfBirth")), r.getString("phoneNumber"), insurance);
             } catch (SQLException e) { throw DatabaseConnection.persistenceError("loading patient", e); }
         });
+        if (patient.getClinicalRecord() == null) {
+            sql(db -> {
+                try (ResultSet row = findRow(db, "SELECT recordID FROM ClinicalRecord WHERE patientID=?", id)) {
+                    if (row.next()) patient.setClinicalRecord(new ClinicalRecord(row.getString("recordID"), patient));
+                }
+                return null;
+            });
+        }
+        return patient;
     }
 }

@@ -11,22 +11,55 @@ import java.util.NoSuchElementException;
 import java.util.Scanner;
 
 public class Console {
-    private final MapperContext mappers = new MapperContext();
-    private final PatientMapper patientMapper = mappers.patientMapper;
-    private final HealthcareProfessionalMapper healthcareProfessionalMapper = mappers.healthcareProfessionalMapper;
-    private final MedicalSpecialityMapper medicalSpecialityMapper = mappers.medicalSpecialityMapper;
-    private final ClinicLocationMapper clinicLocationMapper = mappers.clinicLocationMapper;
-    private final ProfessionalScheduleMapper professionalScheduleMapper = mappers.professionalScheduleMapper;
-    private final MedicalServiceMapper medicalServiceMapper = mappers.medicalServiceMapper;
-    private final ReferralMapper referralMapper = mappers.referralMapper;
-    private final AppointmentMapper appointmentMapper = mappers.appointmentMapper;
-    private final CalendarExportController calendarExportController =
-        new CalendarExportController(appointmentMapper);
-    private final AvailabilityMapper availabilityMapper = mappers.availabilityMapper;
-    private final RegisterPatientController registerPatientController = new RegisterPatientController(patientMapper);
-    private final AvailabilityCSV availabilityCSV = new AvailabilityCSV(availabilityMapper, professionalScheduleMapper,
-            healthcareProfessionalMapper, medicalSpecialityMapper, clinicLocationMapper);
-    private final Scanner input = new Scanner(System.in);
+    private final MapperContext mappers;
+    private final Scanner input;
+    private final CalendarExportController calendarExportController;
+    private final RegisterPatientController registerPatientController;
+    private final AvailabilityCSV availabilityCSV;
+
+    public Console() { this(new MapperContext(), new Scanner(System.in)); }
+
+    Console(MapperContext mappers, Scanner input) {
+        this.mappers = mappers;
+        this.input = input;
+        calendarExportController = new CalendarExportController(mappers.appointmentMapper);
+        registerPatientController = new RegisterPatientController(mappers.patientMapper);
+        availabilityCSV = new AvailabilityCSV(mappers.availabilityMapper, mappers.professionalScheduleMapper,
+                mappers.healthcareProfessionalMapper, mappers.medicalSpecialityMapper, mappers.clinicLocationMapper);
+    }
+
+    private String role = "Staff";
+    private String actorID = "AS-demo";
+
+    private AdministrativeStaff staff() {
+        return role.equals("Staff") ? Checks.required(mappers.administrativeStaffMapper.find(actorID), "Staff") : null;
+    }
+
+    private void authorizeOption(String option) {
+        if (List.of("0", "5", "22").contains(option)) return;
+        List<String> allowed = switch (role) {
+            case "Professional" -> List.of("9", "10", "11", "18");
+            case "Patient" -> List.of("6", "12", "13", "14", "17");
+            default -> List.of("1", "2", "3", "4", "6", "7", "8", "12", "13", "14", "15", "16", "17", "19", "20", "21", "23", "24");
+        };
+        if (!allowed.contains(option)) throw new IllegalArgumentException("This option is not available for " + role + ".");
+    }
+
+    private List<Patient> accessiblePatients() {
+        if (role.equals("Patient")) return List.of(Checks.required(mappers.patientMapper.find(actorID), "Patient"));
+        if (role.equals("Professional")) return mappers.appointmentMapper.findAll().stream()
+                .filter(a -> a.isConfirmed() && a.getProfessional().getProfessionalID().equals(actorID))
+                .map(Appointment::getPatient).distinct().toList();
+        return mappers.patientMapper.findAll();
+    }
+
+    private List<Appointment> accessibleAppointments() {
+        return mappers.appointmentMapper.findAll().stream().filter(a -> switch (role) {
+            case "Patient" -> a.getPatient().getPatientID().equals(actorID);
+            case "Professional" -> a.getProfessional().getProfessionalID().equals(actorID);
+            default -> true;
+        }).toList();
+    }
 
     public static void main(String[] args) {
         new Console().run();
@@ -36,28 +69,46 @@ public class Console {
         printHeading("SOEN 342 - Clinic Proof of Concept");
         while (true) {
             printHeading("Main menu");
-            if (patientMapper.findAll().isEmpty()) {
-                System.out.println("""
-                        To test the functionality of the code, first register a patient (option 3).
-                        Then continue with the rest of the options.
-                        """);
-            }
-            System.out.println("""
-                    1. Import from CSV
-                    2. Register a healthcare professional and their clinic workplace
-                    3. Register a patient who needs an appointment
-
-                    4. Making Availability
-                    5. Searching for Availability
-                    6. Booking an appointment
-
-                    7. Export to CSV
-                    8. Export booked appointments to iCalendar (.ics)
-
-                    0. Exit
+            System.out.println("Current session: " + role);
+            System.out.println("Only options available to your role are shown.");
+            if (role.equals("Staff")) System.out.println("""
+                    1. Import availability CSV
+                    2. Register professional and workplace
+                    3. Register patient
+                    4. Add availability
+                    6. Book appointment
+                    7. Export availability CSV
+                    8. Export appointments to calendar
+                    12. Cancel appointment
+                    13. Reschedule appointment
+                    14. Join waitlist
+                    15. Manage waitlist
+                    16. Search patients
+                    17. View administrative information
+                    19. Register patient arrival
+                    20. Update professional
+                    21. Delete availability
+                    23. Manage service resources
+                    24. Register administrative staff
                     """);
+            if (role.equals("Professional")) System.out.println("""
+                    9. Create referral
+                    10. Record consultation
+                    11. Request follow-up
+                    18. View clinical record
+                    """);
+            if (role.equals("Patient")) System.out.println("""
+                    6. Book appointment
+                    12. Cancel appointment
+                    13. Reschedule appointment
+                    14. Join waitlist
+                    17. View my information
+                    """);
+            System.out.println("5. Search availability\n22. Change demo session\n0. Exit");
             try {
-                switch (ask("Option")) {
+                String option = ask("Option");
+                authorizeOption(option);
+                switch (option) {
                     case "1" -> importAvailability();
                     case "2" -> registerProfessional();
                     case "3" -> registerPatient();
@@ -65,14 +116,31 @@ public class Console {
                     case "5" -> searchAvailability();
                     case "6" -> bookAppointment();
                     case "7" -> exportAvailability();
-                    case "8" -> exportCalendar(); 
+                    case "8" -> exportCalendar();
+                    case "9" -> createReferral();
+                    case "10" -> recordConsultation();
+                    case "11" -> requestFollowUp();
+                    case "12" -> cancelAppointment();
+                    case "13" -> rescheduleAppointment();
+                    case "14" -> joinWaitlist();
+                    case "15" -> manageWaitlist();
+                    case "16" -> display(mappers.patientMapper.search(ask("Name, birth date, phone or insurance number")));
+                    case "17" -> administrativeInformation();
+                    case "18" -> viewClinicalRecord();
+                    case "19" -> registerArrival();
+                    case "20" -> updateProfessional();
+                    case "21" -> deleteAvailability();
+                    case "22" -> changeSession();
+                    case "23" -> manageResources();
+                    case "24" -> System.out.println("Registered: " + mappers.administrativeStaffMapper.create(ask("Staff name")));
                     case "0" -> {
                         System.out.println("Goodbye. Application data is saved in data/clinic.db.");
                         return;
                     }
-                    default -> System.out.println("Choose a menu number from 0 to 8.");
+                    default -> throw new IllegalArgumentException("Choose a menu number.");
                 }
-            } catch (IllegalArgumentException | IOException exception) {
+                mappers.log(actorID, "menu " + option, "console");
+            } catch (IllegalArgumentException | IllegalStateException | IOException exception) {
                 System.out.println("Error: " + exception.getMessage());
             } catch (NoSuchElementException exception) {
                 System.out.println("\nInput closed. Session ended.");
@@ -83,39 +151,44 @@ public class Console {
 
     public Appointment bookAppointment(String patientID, String professionalID, String clinicLocationID,
                                        String serviceType, LocalDateTime requestedDateTime, String referralID) {
-        Patient patient = Checks.required(patientMapper.find(patientID), "Patient");
-        HealthcareProfessional professional = Checks.required(healthcareProfessionalMapper.find(professionalID), "Professional");
-        ClinicLocation clinic = Checks.required(clinicLocationMapper.find(clinicLocationID), "Clinic");
-        MedicalService service = Checks.required(medicalServiceMapper.find(serviceType), "Service");
+        if (role.equals("Professional") || (role.equals("Patient") && !actorID.equals(patientID)))
+            throw new IllegalArgumentException("Access denied for this patient.");
+        Patient patient = Checks.required(mappers.patientMapper.find(patientID), "Patient");
+        HealthcareProfessional professional = Checks.required(mappers.healthcareProfessionalMapper.find(professionalID), "Professional");
+        ClinicLocation clinic = Checks.required(mappers.clinicLocationMapper.find(clinicLocationID), "Clinic");
+        MedicalService service = Checks.required(mappers.medicalServiceMapper.find(serviceType), "Service");
         Checks.required(requestedDateTime, "Appointment date/time");
         Availability slot = searchAvailability(professionalID, clinicLocationID, requestedDateTime,
                 requestedDateTime.toLocalDate().plusDays(1).atStartOfDay()).stream()
                 .filter(available -> available.getStart().equals(requestedDateTime)).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("No free slot starts at the requested time."));
         Referral referral = referralID == null || referralID.isBlank() ? null
-                : Checks.required(referralMapper.find(referralID), "Referral");
-        return appointmentMapper.newAppointment(patient, professional, clinic, service, slot, referral);
+                : Checks.required(mappers.referralMapper.find(referralID), "Referral");
+        return mappers.appointmentMapper.newAppointment(patient, professional, clinic, service, slot, referral);
     }
 
     public List<Availability> searchAvailability(String professionalID, String clinicLocationID,
                                                  LocalDateTime from, LocalDateTime to) {
-        return availabilityMapper.findAvailable(professionalID, clinicLocationID, from, to);
+        return mappers.availabilityMapper.findAvailable(professionalID, clinicLocationID, from, to);
     }
 
     public List<Availability> makeAvailability(String professionalID, String clinicLocationID, LocalDate dateFrom,
                                                LocalDate dateTo, String repetitionPattern, LocalTime startTime, LocalTime endTime) {
-        ProfessionalSchedule schedule = Checks.required(professionalScheduleMapper.find(professionalID, clinicLocationID),
+        authorizeOption("4");
+        ProfessionalSchedule schedule = Checks.required(mappers.professionalScheduleMapper.find(professionalID, clinicLocationID),
                 "Professional's schedule at this clinic (register the professional at the clinic first)");
         List<Availability> slots = schedule.makeAvailability(dateFrom, dateTo, repetitionPattern, startTime, endTime);
-        availabilityMapper.addAll(slots);
+        mappers.availabilityMapper.addAll(slots);
         return slots;
     }
 
     public int importAvailability(String filePath) throws IOException {
+        authorizeOption("1");
         return availabilityCSV.importFromCSV(filePath);
     }
 
     public int exportAvailability(String filePath) throws IOException {
+        authorizeOption("7");
         return availabilityCSV.exportToCSV(filePath);
     }
 
@@ -138,18 +211,16 @@ public class Console {
         String lastName = Checks.text(ask("Last name"), "Last name");
         String title = Checks.text(ask("Title, e.g. Dr. or Nurse Practitioner"), "Title");
         ProfessionalType type = choose(List.of(ProfessionalType.values()), "Professional type");
-        String specialty = Checks.text(ask("Specialty"), "Specialty");
+        List<String> names = specialtyNames(ask("Specialties separated by semicolons"));
         String address = Checks.text(ask("Clinic name/address"), "Clinic name/address");
-        HealthcareProfessional existing = healthcareProfessionalMapper.findByName(firstName, lastName);
-        if (existing != null && (!existing.getTitle().equalsIgnoreCase(title)
-                || existing.getType() != type || !existing.getSpeciality().getSpecialtyName().equalsIgnoreCase(specialty))) {
-            throw new IllegalArgumentException("This professional already has different title/type/specialty details.");
-        }
-        HealthcareProfessional professional = healthcareProfessionalMapper.findOrCreate(firstName, lastName, title,
-                medicalSpecialityMapper.findOrCreate(specialty), type);
-        ClinicLocation clinic = clinicLocationMapper.findOrCreate(address);
-        professionalScheduleMapper.findOrCreate(professional, clinic);
-        System.out.println("Registered " + professional + " at " + clinic);
+        HealthcareProfessional professional = mappers.transaction(() -> {
+            List<MedicalSpeciality> specialties = names.stream().map(mappers.medicalSpecialityMapper::findOrCreate).toList();
+            HealthcareProfessional registered = mappers.healthcareProfessionalMapper.findOrCreate(firstName, lastName, title, specialties, type);
+            ClinicLocation clinic = mappers.clinicLocationMapper.findOrCreate(address);
+            mappers.professionalScheduleMapper.findOrCreate(registered, clinic);
+            return registered;
+        });
+        System.out.println("Registered " + professional + " at " + address);
     }
 
     private void registerPatient() {
@@ -166,9 +237,9 @@ public class Console {
         printHeading("Making Availability");
         System.out.println("Create appointment slots for a healthcare professional (not a patient booking).");
         System.out.println("Whose availability do you want to add?");
-        HealthcareProfessional professional = choose(healthcareProfessionalMapper.findAll(), "Professional");
-        List<ClinicLocation> clinics = clinicLocationMapper.findAll().stream()
-                .filter(clinic -> professionalScheduleMapper.find(professional.getProfessionalID(), clinic.getLocationID()) != null).toList();
+        HealthcareProfessional professional = choose(mappers.healthcareProfessionalMapper.findAll(), "Professional");
+        List<ClinicLocation> clinics = mappers.clinicLocationMapper.findAll().stream()
+                .filter(clinic -> mappers.professionalScheduleMapper.find(professional.getProfessionalID(), clinic.getLocationID()) != null).toList();
         System.out.println("Where will " + professional.getTitle() + " " + professional.getName() + " see patients?");
         System.out.println("Only clinics registered for this professional are listed. Use option 2 to add another workplace.");
         ClinicLocation clinic = choose(clinics, "Clinic location");
@@ -186,28 +257,29 @@ public class Console {
 
     private void searchAvailability() {
         printHeading("Searching for Availability");
-        HealthcareProfessional professional = chooseOptional(healthcareProfessionalMapper.findAll(), "Professional (0 = all)");
-        ClinicLocation clinic = chooseOptional(clinicLocationMapper.findAll(), "Clinic (0 = all)");
+        HealthcareProfessional professional = chooseOptional(mappers.healthcareProfessionalMapper.findAll(), "Professional (0 = all)");
+        ClinicLocation clinic = chooseOptional(mappers.clinicLocationMapper.findAll(), "Clinic (0 = all)");
+        MedicalSpeciality speciality = chooseOptional(mappers.medicalSpecialityMapper.findAll(), "Speciality (0 = all)");
         System.out.println("Enter the first and last search dates separately. Both dates are included; repeat the date for one day only.");
         LocalDate from = askDate("First date to search");
         LocalDate to = askLastDate(from);
         display(searchAvailability(professional == null ? null : professional.getProfessionalID(),
-                clinic == null ? null : clinic.getLocationID(), from.atStartOfDay(), to.plusDays(1).atStartOfDay()));
+                clinic == null ? null : clinic.getLocationID(), from.atStartOfDay(), to.plusDays(1).atStartOfDay())
+                .stream().filter(s -> speciality == null || s.getSchedule().getProfessional().hasSpeciality(speciality)).toList());
     }
 
     private void bookAppointment() {
         printHeading("Booking an appointment");
         System.out.println("Choose the patient, then an unbooked slot showing the professional, clinic, date and time.");
-        Patient patient = choose(patientMapper.findAll(), "Patient to book for");
+        Patient patient = choose(accessiblePatients(), "Patient to book for");
         Availability slot = choose(searchAvailability(null, null, LocalDateTime.MIN, LocalDateTime.MAX), "Appointment slot");
-        MedicalService service = choose(medicalServiceMapper.findAll(), "Type of consultation");
+        MedicalService service = choose(mappers.medicalServiceMapper.findAll(), "Type of consultation");
         String referralID = null;
         if (service.isReferralRequired()) {
-            List<Referral> eligible = referralMapper.findAll().stream()
-                    .filter(referral -> referral.isValidFor(patient, slot.getSchedule().getProfessional(), service)).toList();
+            List<Referral> eligible = mappers.referralMapper.findAll().stream()
+                    .filter(referral -> "approved".equals(referral.getStatus()) && referral.isValidFor(patient, slot.getSchedule().getProfessional(), service)).toList();
             if (eligible.isEmpty()) {
-                throw new IllegalArgumentException("This consultation requires a referral. Referral creation is not available "
-                        + "in this PoC; choose General consultation to test booking.");
+                throw new IllegalArgumentException("No matching referral. A healthcare professional can create one using option 9.");
             }
             referralID = choose(eligible, "Referral").getReferralID();
         }
@@ -246,7 +318,7 @@ private void exportCalendar() throws IOException {
     switch (option) {
         case 1 -> {
             HealthcareProfessional professional = choose(
-                    healthcareProfessionalMapper.findAll(),
+                    mappers.healthcareProfessionalMapper.findAll(),
                     "Healthcare professional");
 
             selectedID = professional.getProfessionalID();
@@ -254,7 +326,7 @@ private void exportCalendar() throws IOException {
 
         case 2 -> {
             Patient patient = choose(
-                    patientMapper.findAll(), "Patient");
+                    mappers.patientMapper.findAll(), "Patient");
 
             selectedID = patient.getPatientID();
         }
@@ -315,6 +387,161 @@ private void exportCalendar() throws IOException {
             + filePath.toAbsolutePath());
 }
 
+
+    private void manageResources() {
+        String action = choose(List.of("Register resource", "Add resource availability", "Require resource for service"), "Action");
+        if (action.equals("Register resource")) {
+            System.out.println("Registered: " + mappers.resourceMapper.create(ask("Resource name"), ask("Resource type")));
+        } else {
+            Resource resource = choose(mappers.resourceMapper.findAll(), "Resource");
+            if (action.equals("Add resource availability"))
+                mappers.resourceMapper.addAvailability(resource, askDate("Date"), askTime("Start"), askTime("End"));
+            else mappers.resourceMapper.requireForService(choose(mappers.medicalServiceMapper.findAll(), "Service"), resource);
+            System.out.println("Resource updated.");
+        }
+    }
+
+    private void changeSession() {
+        System.out.println("Select the already-authorized actor for this demo. This is not a login screen.");
+        String selected = choose(List.of("Staff", "Professional", "Patient"), "Role");
+        String id = switch (selected) {
+            case "Professional" -> choose(mappers.healthcareProfessionalMapper.findAll(), "Professional").getProfessionalID();
+            case "Patient" -> choose(mappers.patientMapper.findAll(), "Patient").getPatientID();
+            default -> choose(mappers.administrativeStaffMapper.findAll(), "Staff member").staffID();
+        };
+        role = selected;
+        actorID = id;
+    }
+
+    private void createReferral() {
+        Patient patient = choose(mappers.patientMapper.findAll(), "Patient");
+        String target = choose(List.of("Professional", "Speciality"), "Referral target");
+        HealthcareProfessional professional = target.equals("Professional")
+                ? choose(mappers.healthcareProfessionalMapper.findAll(), "Target professional") : null;
+        MedicalSpeciality speciality = target.equals("Speciality")
+                ? choose(mappers.medicalSpecialityMapper.findAll(), "Target speciality") : null;
+        Referral referral = mappers.referralMapper.newReferral(patient, mappers.healthcareProfessionalMapper.find(actorID),
+                choose(List.of("normal", "urgent"), "Priority"), ask("Clinical reason"), professional, speciality);
+        System.out.println("Referral approved: " + referral);
+        mappers.log(actorID, "create referral", referral.getReferralID());
+    }
+
+    private void recordConsultation() {
+        Appointment a = choose(accessibleAppointments().stream().filter(Appointment::isConfirmed).toList(), "Appointment");
+        ClinicalRecord record = Checks.required(mappers.clinicalRecordMapper.findForPatient(a.getPatient().getPatientID()), "Clinical record");
+        Consultation c = mappers.consultationMapper.newConsultation(a, record,
+                ask("Observations"), ask("Diagnoses (optional)"), ask("Treatment recommendations (optional)"),
+                ask("Follow-up requirements (optional)"), ask("Additional information (optional)"));
+        System.out.println("Consultation recorded: " + c.consultationID());
+    }
+
+    private void requestFollowUp() {
+        Consultation c = choose(mappers.consultationMapper.findByProfessional(actorID), "Consultation");
+        mappers.consultationMapper.requestFollowUp(c.consultationID(), actorID, ask("Follow-up requirements"));
+        System.out.println("Follow-up requested. Use Book appointment to schedule it.");
+    }
+
+    private void cancelAppointment() {
+        Appointment a = choose(accessibleAppointments().stream().filter(Appointment::isConfirmed).toList(), "Appointment");
+        List<WaitlistEntry> eligible = mappers.appointmentMapper.cancelAppointment(a.getAppointmentID());
+        mappers.log(actorID, "cancel appointment", a.getAppointmentID());
+        System.out.println("Appointment cancelled. Eligible waitlisted patients: " + eligible.size());
+        if (role.equals("Staff")) {
+            display(eligible);
+            System.out.println("Contact the listed patients in order, then use Book appointment after acceptance.");
+        }
+    }
+
+    private void rescheduleAppointment() {
+        Appointment a = choose(accessibleAppointments().stream().filter(Appointment::isConfirmed).toList(), "Appointment");
+        Availability slot = choose(searchAvailability(a.getProfessional().getProfessionalID(), a.getClinic().getLocationID(),
+                LocalDateTime.MIN, LocalDateTime.MAX), "New slot");
+        System.out.println("Rescheduled: " + mappers.appointmentMapper.reschedule(a.getAppointmentID(), slot));
+        mappers.log(actorID, "reschedule appointment", a.getAppointmentID());
+    }
+
+    private void joinWaitlist() {
+        Patient patient = choose(accessiblePatients(), "Patient");
+        String target = choose(List.of("Professional", "Speciality", "Date range"), "Waitlist target");
+        HealthcareProfessional professional = target.equals("Professional") ? choose(mappers.healthcareProfessionalMapper.findAll(), "Professional") : null;
+        MedicalSpeciality speciality = target.equals("Speciality") ? choose(mappers.medicalSpecialityMapper.findAll(), "Speciality") : null;
+        LocalDate from = target.equals("Date range") ? askDate("First date") : askOptionalDate("First date (Enter = any date)");
+        LocalDate to = from == null ? null : askLastDate(from);
+        List<Availability> available = mappers.waitlistEntryMapper.availableFor(patient, professional, speciality, from, to);
+        if (!available.isEmpty()) {
+            System.out.println("Matching availability found. Use Book appointment instead of joining the waitlist.");
+            display(available);
+            return;
+        }
+        int priority = role.equals("Staff") ? chooseNumber("Priority (1 urgent, 3 normal)", 1, 3) : 3;
+        System.out.println("Added to waitlist: " + mappers.waitlistEntryMapper.join(patient, professional, speciality, from, to, priority, staff()));
+    }
+
+    private void manageWaitlist() {
+        WaitlistEntry entry = choose(mappers.waitlistEntryMapper.findWaiting(), "Waitlist entry");
+        String action = choose(List.of("Remove", "Change priority"), "Action");
+        if (action.equals("Remove")) mappers.waitlistEntryMapper.remove(entry.getEntryID(), staff());
+        else mappers.waitlistEntryMapper.changePriority(entry.getEntryID(), chooseNumber("Priority (1 urgent, 3 normal)", 1, 3), staff());
+        System.out.println("Waitlist updated.");
+    }
+
+    private void administrativeInformation() {
+        Patient patient = choose(accessiblePatients(), "Patient");
+        System.out.println(patient + " | Date of birth: " + patient.getDateOfBirth());
+        InsuranceInformation insurance = patient.getInsuranceInformation();
+        if (insurance != null) System.out.println(insurance.getInsuranceType() + " | " + insurance.getInsuranceNumber());
+        for (Appointment a : accessibleAppointments()) {
+            if (a.getPatient().equals(patient)) System.out.println(a + " | Arrived: " + mappers.appointmentMapper.hasArrived(a.getAppointmentID()));
+        }
+    }
+
+    private void viewClinicalRecord() {
+        Patient patient = choose(accessiblePatients(), "Patient");
+        display(mappers.consultationMapper.clinicalRecord(patient.getPatientID(), actorID));
+    }
+
+    private void registerArrival() {
+        Appointment a = choose(accessibleAppointments().stream().filter(Appointment::isConfirmed).toList(), "Appointment");
+        mappers.appointmentMapper.registerArrival(a.getAppointmentID());
+        System.out.println("Arrival recorded.");
+    }
+
+    private void updateProfessional() {
+        HealthcareProfessional professional = choose(mappers.healthcareProfessionalMapper.findAll(), "Professional");
+        String first = Checks.text(ask("First name"), "First name");
+        String last = Checks.text(ask("Last name"), "Last name");
+        String title = Checks.text(ask("Title"), "Title");
+        List<String> names = specialtyNames(ask("Specialties separated by semicolons"));
+        ProfessionalType type = choose(List.of(ProfessionalType.values()), "Type");
+        ClinicLocation clinic = choose(mappers.clinicLocationMapper.findAll(), "Workplace to add or keep");
+        mappers.transaction(() -> {
+            List<MedicalSpeciality> specialties = names.stream().map(mappers.medicalSpecialityMapper::findOrCreate).toList();
+            HealthcareProfessional updated = mappers.healthcareProfessionalMapper.update(professional.getProfessionalID(), first, last, title, specialties, type);
+            mappers.professionalScheduleMapper.findOrCreate(updated, clinic);
+            return null;
+        });
+        System.out.println("Professional updated.");
+    }
+
+    private void deleteAvailability() {
+        Availability slot = choose(mappers.availabilityMapper.findAll(), "Availability to delete");
+        mappers.availabilityMapper.remove(slot.getAvailabilityID());
+        System.out.println("Availability deleted.");
+    }
+
+    private List<String> specialtyNames(String text) {
+        return java.util.Arrays.stream(text.split(";", -1)).map(s -> Checks.text(s, "Specialty"))
+                .distinct().sorted(String.CASE_INSENSITIVE_ORDER).toList();
+    }
+
+    private LocalDate askOptionalDate(String prompt) {
+        while (true) {
+            String answer = ask(prompt + " (YYYY-MM-DD)");
+            if (answer.isBlank()) return null;
+            try { return LocalDate.parse(answer); }
+            catch (DateTimeParseException e) { System.out.println("Enter a valid date or leave it blank."); }
+        }
+    }
 
     private void printHeading(String title) {
         System.out.println("\n------------------------------------------------------------");

@@ -18,7 +18,7 @@ public class ReferralMapper extends AbstractMapper<Referral> {
         Referral candidate = targetProfessional != null
                 ? new ProfessionalReferral(id, patient, referring, priority, reason, targetProfessional)
                 : new SpecialityReferral(id, patient, referring, priority, reason, targetSpeciality);
-        execute("INSERT INTO Referral VALUES (?, ?, ?, ?, ?, ?, ?, ?)", id, patient.getPatientID(), referring.getProfessionalID(), targetProfessional == null ? null : targetProfessional.getProfessionalID(), targetSpeciality == null ? null : targetSpeciality.getSpecialtyID(), priority, reason, "approved");
+        execute("INSERT INTO Referral(referralID, patientID, referringProfessionalID, targetProfessionalID, targetSpecialtyID, priority, clinicalReason, status, referralType) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", id, patient.getPatientID(), referring.getProfessionalID(), targetProfessional == null ? null : targetProfessional.getProfessionalID(), targetSpeciality == null ? null : targetSpeciality.getSpecialtyID(), priority, reason, "approved", targetProfessional != null ? "professional" : "speciality");
         loadedObjects.put(id, candidate);
         return candidate;
     }

@@ -8,6 +8,7 @@ public final class Patient {
     private LocalDate dateOfBirth;
     private String phoneNumber;
     private InsuranceInformation insuranceInformation;
+    private ClinicalRecord clinicalRecord;
 
     public Patient(String patientID, String firstName, String lastName, LocalDate dateOfBirth, String phoneNumber,
                    InsuranceInformation insuranceInformation) {
@@ -65,6 +66,14 @@ public final class Patient {
 
     public void setInsuranceInformation(InsuranceInformation insuranceInformation) {
         this.insuranceInformation = insuranceInformation;
+    }
+
+    public ClinicalRecord getClinicalRecord() { return clinicalRecord; }
+
+    public void setClinicalRecord(ClinicalRecord record) {
+        Checks.required(record, "Clinical record");
+        if (!equals(record.patient())) throw new IllegalArgumentException("Clinical record belongs to another patient.");
+        clinicalRecord = record;
     }
 
     // Equality uses stable identity, including when descriptive fields are edited.

@@ -4,16 +4,22 @@ public final class HealthcareProfessional {
     private String firstName;
     private String lastName;
     private String title;
-    private final MedicalSpeciality speciality;
+    private final java.util.List<MedicalSpeciality> specialities;
     private final ProfessionalType type;
 
     public HealthcareProfessional(String professionalID, String firstName, String lastName, String title,
                                   MedicalSpeciality speciality, ProfessionalType type) {
+        this(professionalID, firstName, lastName, title, java.util.List.of(Checks.required(speciality, "Specialty")), type);
+    }
+
+    public HealthcareProfessional(String professionalID, String firstName, String lastName, String title,
+                                  java.util.List<MedicalSpeciality> specialities, ProfessionalType type) {
         this.professionalID = Checks.text(professionalID, "Professional ID");
         setFirstName(firstName);
         setLastName(lastName);
         setTitle(title);
-        this.speciality = Checks.required(speciality, "Specialty");
+        this.specialities = java.util.List.copyOf(Checks.required(specialities, "Specialties"));
+        if (this.specialities.isEmpty()) throw new IllegalArgumentException("At least one specialty is required.");
         this.type = Checks.required(type, "Professional type");
     }
 
@@ -46,7 +52,13 @@ public final class HealthcareProfessional {
     }
 
     public MedicalSpeciality getSpeciality() {
-        return speciality;
+        return specialities.get(0);
+    }
+
+    public java.util.List<MedicalSpeciality> getSpecialities() { return specialities; }
+    public boolean hasSpeciality(MedicalSpeciality speciality) { return speciality != null && specialities.contains(speciality); }
+    public String getSpecialityNames() {
+        return String.join("; ", specialities.stream().map(MedicalSpeciality::getSpecialtyName).toList());
     }
 
     public ProfessionalType getType() {
@@ -70,6 +82,6 @@ public final class HealthcareProfessional {
 
     @Override
     public String toString() {
-        return title + " " + getName() + " | " + type + " | " + speciality;
+        return title + " " + getName() + " | " + type + " | " + getSpecialityNames();
     }
 }
