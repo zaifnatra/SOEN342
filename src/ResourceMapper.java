@@ -11,7 +11,9 @@ public final class ResourceMapper extends AbstractMapper<Resource> {
 
     public Resource create(String name, String type) {
         Resource resource = new Resource(id("RE"), name, type);
-        execute("INSERT INTO Resource VALUES (?, ?, ?)", resource.resourceID(), resource.resourceName(), resource.resourceType());
+        int inserted = execute("INSERT INTO Resource VALUES (?, ?, ?) ON CONFLICT(resourceName) DO NOTHING",
+                resource.resourceID(), resource.resourceName(), resource.resourceType());
+        if (inserted == 0) throw new IllegalArgumentException("A resource with this name already exists.");
         return resource;
     }
 
