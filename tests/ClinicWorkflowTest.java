@@ -449,8 +449,8 @@ final class ClinicWorkflowTest {
         assertFalse(patientMenu.contains("Record consultation"));
         assertFalse(patientMenu.contains("View clinical record"));
         String details = output.substring(output.lastIndexOf("Patient — choose"));
-        assertTrue(details.contains(patient.getPatientID()));
-        assertFalse(details.contains(waiting.getPatientID()));
+        assertTrue(details.contains(patient.getFirstName() + " " + patient.getLastName()));
+        assertFalse(details.contains(waiting.getFirstName() + " " + waiting.getLastName()));
         assertTrue(m.referralMapper.findAll().isEmpty());
     }
 

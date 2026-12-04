@@ -89,6 +89,6 @@ public final class Patient {
 
     @Override
     public String toString() {
-        return patientID + " | " + firstName + " " + lastName + " | " + phoneNumber;
+        return firstName + " " + lastName + " | " + phoneNumber;
     }
 }
