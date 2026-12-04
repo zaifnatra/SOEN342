@@ -358,6 +358,73 @@ final class ClinicWorkflowTest {
         return output.toString(java.nio.charset.StandardCharsets.UTF_8);
     }
 
+    @Test void consoleBookingOffersWaitlistWhenAllSlotsAreBooked() {
+        book(patient, slot);
+        book(patient, later);
+        int patientIndex = m.patientMapper.findAll().indexOf(waiting) + 1;
+        int professionalIndex = m.healthcareProfessionalMapper.findAll().indexOf(professional) + 1;
+        String output = console("6\n" + patientIndex + "\n1\n1\n" + professionalIndex + "\n\n1\n0\n");
+
+        assertFalse(output.contains("Error:"), output);
+        assertTrue(output.contains("No appointment slots are available."));
+        assertFalse(output.contains("Patient — choose"), "Booking must reuse the selected patient");
+        WaitlistEntry entry = reopen().waitlistEntryMapper.findWaiting().get(0);
+        assertEquals(waiting, entry.getPatient());
+        assertEquals(professional, entry.getProfessional());
+        assertEquals(1, entry.getPriority());
+        assertNotNull(entry.getStaff());
+        assertEquals(2, reopen().appointmentMapper.findAll().size());
+    }
+
+    @Test void consolePatientCanJoinWaitlistWhenListedSlotsDoNotSuit() {
+        int patientIndex = m.patientMapper.findAll().indexOf(patient) + 1;
+        String output = console("20\n3\n" + patientIndex
+                + "\n1\n1\n0\n1\n3\n2030-01-16\n2030-01-16\n0\n");
+
+        assertFalse(output.contains("Error:"), output);
+        assertTrue(output.contains("0 = no suitable slot"));
+        assertFalse(output.contains("Priority (1 urgent"));
+        WaitlistEntry entry = reopen().waitlistEntryMapper.findWaiting().get(0);
+        assertEquals(patient, entry.getPatient());
+        assertEquals(LocalDate.of(2030, 1, 16), entry.getDateFrom());
+        assertEquals(3, entry.getPriority());
+        assertNull(entry.getStaff());
+        assertTrue(reopen().appointmentMapper.findAll().isEmpty());
+    }
+
+    @Test void consoleBookingCanReturnWithoutJoiningWaitlist() {
+        String output = console("6\n1\n0\n2\n0\n");
+        assertFalse(output.contains("Error:"), output);
+        assertTrue(reopen().waitlistEntryMapper.findWaiting().isEmpty());
+        assertTrue(reopen().appointmentMapper.findAll().isEmpty());
+
+        book(patient, slot);
+        book(patient, later);
+        output = console("6\n1\n2\n0\n");
+        assertFalse(output.contains("Error:"), output);
+        assertTrue(output.contains("No appointment slots are available."));
+        assertTrue(reopen().waitlistEntryMapper.findWaiting().isEmpty());
+        assertEquals(2, reopen().appointmentMapper.findAll().size());
+    }
+
+    @Test void consoleBookingWaitlistStillChecksMatchingAvailability() {
+        int professionalIndex = m.healthcareProfessionalMapper.findAll().indexOf(professional) + 1;
+        String output = console("6\n1\n0\n1\n1\n" + professionalIndex + "\n\n0\n");
+        assertFalse(output.contains("Error:"), output);
+        assertTrue(output.contains("Matching availability found."));
+        assertTrue(reopen().waitlistEntryMapper.findWaiting().isEmpty());
+        assertTrue(reopen().appointmentMapper.findAll().isEmpty());
+    }
+
+    @Test void consoleBookingStillBooksASelectedSlot() {
+        int patientIndex = m.patientMapper.findAll().indexOf(patient) + 1;
+        String output = console("6\n" + patientIndex + "\n1\n1\n0\n");
+        assertFalse(output.contains("Error:"), output);
+        assertTrue(output.contains("Appointment confirmed:"));
+        assertEquals(patient, reopen().appointmentMapper.findAll().get(0).getPatient());
+        assertTrue(reopen().waitlistEntryMapper.findWaiting().isEmpty());
+    }
+
     @Test void consoleProfessionalCanCreateReferralConsultationAndFollowUp() {
         LocalDate today = LocalDate.now(java.time.ZoneId.of("America/Montreal"));
         Appointment appointment = book(patient, slot(professional, clinic, today, 0));

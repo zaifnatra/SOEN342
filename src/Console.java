@@ -259,7 +259,14 @@ public class Console {
         printHeading("Booking an appointment");
         System.out.println("Choose the patient, then an unbooked slot showing the professional, clinic, date and time.");
         Patient patient = choose(accessiblePatients(), "Patient to book for");
-        Availability slot = choose(searchAvailability(null, null, LocalDateTime.MIN, LocalDateTime.MAX), "Appointment slot");
+        List<Availability> slots = searchAvailability(null, null, LocalDateTime.MIN, LocalDateTime.MAX);
+        if (slots.isEmpty()) System.out.println("No appointment slots are available.");
+        Availability slot = slots.isEmpty() ? null : chooseOptional(slots, "Appointment slot (0 = no suitable slot)");
+        if (slot == null) {
+            String next = choose(List.of("Join waitlist", "Return to main menu"), "Next step");
+            if (next.equals("Join waitlist")) joinWaitlist(patient);
+            return;
+        }
         MedicalService service = choose(mappers.medicalServiceMapper.findAll(), "Type of consultation");
         String referralID = null;
         if (service.isReferralRequired()) {
@@ -448,7 +455,10 @@ private void exportCalendar() throws IOException {
     }
 
     private void joinWaitlist() {
-        Patient patient = choose(accessiblePatients(), "Patient");
+        joinWaitlist(choose(accessiblePatients(), "Patient"));
+    }
+
+    private void joinWaitlist(Patient patient) {
         String target = choose(List.of("Professional", "Speciality", "Date range"), "Waitlist target");
         HealthcareProfessional professional = target.equals("Professional") ? choose(mappers.healthcareProfessionalMapper.findAll(), "Professional") : null;
         MedicalSpeciality speciality = target.equals("Speciality") ? choose(mappers.medicalSpecialityMapper.findAll(), "Speciality") : null;
