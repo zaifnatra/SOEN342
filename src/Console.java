@@ -465,7 +465,12 @@ private void exportCalendar() throws IOException {
     }
 
     private void manageWaitlist() {
-        WaitlistEntry entry = choose(mappers.waitlistEntryMapper.findWaiting(), "Waitlist entry");
+        List<WaitlistEntry> waiting = mappers.waitlistEntryMapper.findWaiting();
+        if (waiting.isEmpty()) {
+            System.out.println("No patients are currently on the waitlist.");
+            return;
+        }
+        WaitlistEntry entry = choose(waiting, "Waitlist entry");
         String action = choose(List.of("Remove", "Change priority"), "Action");
         if (action.equals("Remove")) mappers.waitlistEntryMapper.remove(entry.getEntryID(), staff());
         else mappers.waitlistEntryMapper.changePriority(entry.getEntryID(), chooseNumber("Priority (1 urgent, 3 normal)", 1, 3), staff());

@@ -26,6 +26,8 @@ Import availability with **1**. Press Enter for `availability.csv`, or enter `av
 
 Records are saved automatically in `data/clinic.db` and remain after exit. Existing databases gain the new tables without deleting their records. CSV import/export still covers professional availability only. Build output goes into `target/`.
 
+The supplied `availability.csv` contains the eight sample slots from Iteration II, page 4. Import it once to create the professionals, specialties, clinic and availability. Register patients, book appointments and add waitlist requests through the menus; the handout's patient, booking and waitlist tables are not supported CSV import formats. Iteration III adds persistence, so restarting keeps this data rather than starting empty again.
+
 ## Workflows
 
 The console starts as administrative staff. Choose **Switch role** to select an already-authorized professional or patient for the demo (**20** in the staff menu). The initial staff member is `Demo staff`; **19** in the staff menu registers another staff member. Each role has its own menu numbered consecutively from **1**. **0** always exits; use the numbers displayed for your current role. Patients can only access their own bookings and information. Professionals can record consultations for their assigned appointments and view clinical records for patients they treat. Login remains outside the PoC, as assumed in the SSDs; the session selector is not authentication.
@@ -49,6 +51,8 @@ Patient menu: **1** Book appointment, **2** Cancel appointment, **3** Reschedule
 To try the clinical workflow, book an appointment, choose **Switch role**, select its professional, and choose **2. Record consultation**. Observations are required; diagnoses, treatment, follow-up requirements and notes may be left blank. Use **3** in the professional menu to request a follow-up, then choose **Book appointment** in a staff or patient session. A follow-up request does not create an appointment automatically.
 
 Waitlists accept a professional, speciality, or date range. Dates are optional for a professional or speciality. The console searches first and directs users to booking when matching availability exists. Priority is 1 (urgent), 2, or 3 (normal); equal priorities follow entry order. Cancellation checks patient conflicts and required referrals, then lists eligible patients for staff to contact. Booking after acceptance removes matching requests from the active waitlist. Rescheduling also marks requests satisfied by the new slot as booked. The PoC does not send messages or reserve a slot while someone considers an offer.
+
+To see suggested patients, choose **9. Cancel appointment** in the **Staff** menu and select a booking. The eligible waitlist appears immediately after cancellation, above the next main menu. Staff contact those patients in order, then use **6. Book appointment** after acceptance. A patient cancelling their own appointment sees only the eligible count. **12. Manage waitlist** lists all waiting requests for removal or priority changes, not suggestions for a specific slot.
 
 Rescheduling keeps the appointment ID, patient, professional, clinic, service and referral. Failed changes preserve the original booking. Appointments with an arrival or consultation cannot be cancelled or moved. Availability with appointment history cannot be deleted. Professionals can have multiple specialties, entered with semicolons (for example, `Cardiology; Dermatology`). Updates cannot invalidate an existing appointment's referral.
 
