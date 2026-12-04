@@ -344,8 +344,8 @@ final class ClinicWorkflowTest {
         LocalDate today = LocalDate.now(java.time.ZoneId.of("America/Montreal"));
         Appointment appointment = book(patient, slot(professional, clinic, today, 0));
         int patientIndex = m.patientMapper.findAll().indexOf(patient) + 1;
-        String output = console("22\n2\n1\n9\n" + patientIndex
-                + "\n2\n1\n1\nReason\n10\n1\nObserved\nDiagnosed\nTreatment\n\nNotes\n11\n1\nReview soon\n18\n1\n0\n");
+        String output = console("20\n2\n1\n1\n" + patientIndex
+                + "\n2\n1\n1\nReason\n2\n1\nObserved\nDiagnosed\nTreatment\n\nNotes\n3\n1\nReview soon\n4\n1\n0\n");
         assertFalse(output.contains("Error:"), output);
         assertEquals(1, reopen().referralMapper.findAll().size());
         assertEquals("Review soon", reopen().consultationMapper.forAppointment(appointment.getAppointmentID()).followUpRequirements());
@@ -355,9 +355,14 @@ final class ClinicWorkflowTest {
         book(patient, slot);
         book(waiting, later);
         int patientIndex = m.patientMapper.findAll().indexOf(patient) + 1;
-        String output = console("9\n22\n3\n" + patientIndex + "\n18\n17\n1\n0\n");
-        assertTrue(output.contains("This option is not available for Staff."));
-        assertTrue(output.contains("This option is not available for Patient."));
+        String output = console("99\n20\n3\n" + patientIndex + "\n18\n5\n1\n0\n");
+        assertTrue(output.contains("Enter a list number from 0 to 20."));
+        assertTrue(output.contains("Enter a list number from 0 to 7."));
+        String patientMenu = output.substring(output.indexOf("Current session: Patient"));
+        assertTrue(patientMenu.contains("1. Book appointment"));
+        assertTrue(patientMenu.contains("7. Switch role"));
+        assertFalse(patientMenu.contains("Record consultation"));
+        assertFalse(patientMenu.contains("View clinical record"));
         String details = output.substring(output.lastIndexOf("Patient — choose"));
         assertTrue(details.contains(patient.getPatientID()));
         assertFalse(details.contains(waiting.getPatientID()));
@@ -366,7 +371,7 @@ final class ClinicWorkflowTest {
 
     @Test void consoleCancellationRescheduleAndWaitlistActionsPersist() {
         Appointment a = book(patient, slot);
-        String output = console("13\n1\n1\n12\n1\n0\n");
+        String output = console("10\n1\n1\n9\n1\n0\n");
         assertFalse(output.contains("Error:"), output);
         Appointment loaded = reopen().appointmentMapper.find(a.getAppointmentID());
         assertEquals("cancelled", loaded.getStatus());

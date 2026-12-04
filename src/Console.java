@@ -35,14 +35,26 @@ public class Console {
         return role.equals("Staff") ? Checks.required(mappers.administrativeStaffMapper.find(actorID), "Staff") : null;
     }
 
-    private void authorizeOption(String option) {
-        if (List.of("0", "5", "22").contains(option)) return;
-        List<String> allowed = switch (role) {
-            case "Professional" -> List.of("9", "10", "11", "18");
-            case "Patient" -> List.of("6", "12", "13", "14", "17");
-            default -> List.of("1", "2", "3", "4", "6", "7", "8", "12", "13", "14", "15", "16", "17", "19", "20", "21", "23", "24");
+    private static final List<String> ACTION_LABELS = List.of(
+            "Exit", "Import availability CSV", "Register professional and workplace", "Register patient",
+            "Add availability", "Search availability", "Book appointment", "Export availability CSV",
+            "Export appointments to calendar", "Create referral", "Record consultation", "Request follow-up",
+            "Cancel appointment", "Reschedule appointment", "Join waitlist", "Manage waitlist", "Search patients",
+            "View administrative information", "View clinical record", "Register patient arrival",
+            "Update professional", "Delete availability", "Switch role", "Manage service resources",
+            "Register administrative staff");
+
+    private List<String> menuActions() {
+        return switch (role) {
+            case "Professional" -> List.of("9", "10", "11", "18", "5", "22");
+            case "Patient" -> List.of("6", "12", "13", "14", "17", "5", "22");
+            default -> List.of("1", "2", "3", "4", "5", "6", "7", "8", "12", "13", "14", "15", "16", "17", "19", "20", "21", "23", "24", "22");
         };
-        if (!allowed.contains(option)) throw new IllegalArgumentException("This option is not available for " + role + ".");
+    }
+
+    private void authorizeOption(String option) {
+        if (!option.equals("0") && !menuActions().contains(option))
+            throw new IllegalArgumentException("This option is not available for " + role + ".");
     }
 
     private List<Patient> accessiblePatients() {
@@ -71,42 +83,17 @@ public class Console {
             printHeading("Main menu");
             System.out.println("Current session: " + role);
             System.out.println("Only options available to your role are shown.");
-            if (role.equals("Staff")) System.out.println("""
-                    1. Import availability CSV
-                    2. Register professional and workplace
-                    3. Register patient
-                    4. Add availability
-                    6. Book appointment
-                    7. Export availability CSV
-                    8. Export appointments to calendar
-                    12. Cancel appointment
-                    13. Reschedule appointment
-                    14. Join waitlist
-                    15. Manage waitlist
-                    16. Search patients
-                    17. View administrative information
-                    19. Register patient arrival
-                    20. Update professional
-                    21. Delete availability
-                    23. Manage service resources
-                    24. Register administrative staff
-                    """);
-            if (role.equals("Professional")) System.out.println("""
-                    9. Create referral
-                    10. Record consultation
-                    11. Request follow-up
-                    18. View clinical record
-                    """);
-            if (role.equals("Patient")) System.out.println("""
-                    6. Book appointment
-                    12. Cancel appointment
-                    13. Reschedule appointment
-                    14. Join waitlist
-                    17. View my information
-                    """);
-            System.out.println("5. Search availability\n22. Change demo session\n0. Exit");
+            List<String> actions = menuActions();
+            for (int i = 0; i < actions.size(); i++) {
+                String action = actions.get(i);
+                String label = role.equals("Patient") && action.equals("17")
+                        ? "View my information" : ACTION_LABELS.get(Integer.parseInt(action));
+                System.out.println((i + 1) + ". " + label);
+            }
+            System.out.println("0. Exit");
             try {
-                String option = ask("Option");
+                int selection = chooseNumber("Option", 0, actions.size());
+                String option = selection == 0 ? "0" : actions.get(selection - 1);
                 authorizeOption(option);
                 switch (option) {
                     case "1" -> importAvailability();
@@ -279,7 +266,7 @@ public class Console {
             List<Referral> eligible = mappers.referralMapper.findAll().stream()
                     .filter(referral -> "approved".equals(referral.getStatus()) && referral.isValidFor(patient, slot.getSchedule().getProfessional(), service)).toList();
             if (eligible.isEmpty()) {
-                throw new IllegalArgumentException("No matching referral. A healthcare professional can create one using option 9.");
+                throw new IllegalArgumentException("No matching referral. A healthcare professional can create one using Create referral in their menu.");
             }
             referralID = choose(eligible, "Referral").getReferralID();
         }

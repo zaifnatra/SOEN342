@@ -147,11 +147,11 @@ final class SchemaAlignmentTest {
         var professional = m.healthcareProfessionalMapper.findOrCreate("Alex", "One", "Dr", specialty, ProfessionalType.FamilyPhysician);
         var patient = patient(m);
         var slot = slot(m, professional, 9);
-        String output = console(m, "14\n1\n1\n1\n\n0\n");
+        String output = console(m, "11\n1\n1\n1\n\n0\n");
         assertTrue(output.contains("Matching availability found"));
         assertTrue(m.waitlistEntryMapper.findWaiting().isEmpty());
         m.appointmentMapper.newAppointment(patient, professional, slot.getSchedule().getClinic(), m.medicalServiceMapper.find("MS1"), slot, null);
-        output = console(m, "14\n1\n1\n1\n\n3\n0\n");
+        output = console(m, "11\n1\n1\n1\n\n3\n0\n");
         assertFalse(output.contains("Error:"), output);
         assertEquals(1, m.waitlistEntryMapper.findWaiting().size());
         assertNotNull(m.waitlistEntryMapper.findWaiting().get(0).getStaff());
@@ -159,7 +159,7 @@ final class SchemaAlignmentTest {
 
     @Test void consoleRegistersAndUpdatesMultipleSpecialtiesAndSelectsNamedStaff() {
         MapperContext m = new MapperContext(directory.resolve("clinic.db"));
-        String output = console(m, "2\nAlex\nOne\nDr\n2\nCardiology; Dermatology\nMain Clinic\n24\nAlex Admin\n22\n1\n1\n20\n1\nAlex\nOne\nDr\nCardiology; Neurology\n2\n1\n0\n");
+        String output = console(m, "2\nAlex\nOne\nDr\n2\nCardiology; Dermatology\nMain Clinic\n19\nAlex Admin\n20\n1\n1\n16\n1\nAlex\nOne\nDr\nCardiology; Neurology\n2\n1\n0\n");
         assertFalse(output.contains("Error:"), output);
         assertEquals("Cardiology; Neurology", m.healthcareProfessionalMapper.findAll().get(0).getSpecialityNames());
         assertEquals(2, m.administrativeStaffMapper.findAll().size());

@@ -28,34 +28,37 @@ Records are saved automatically in `data/clinic.db` and remain after exit. Exist
 
 ## Workflows
 
-The console starts as administrative staff. Use **22** to select an already-authorized professional or patient for the demo. The initial staff member is `Demo staff`; **24** registers another staff member. Each session shows its permitted actions. Patients can only access their own bookings and information. Professionals can record consultations for their assigned appointments and view clinical records for patients they treat. Login remains outside the PoC, as assumed in the SSDs; the session selector is not authentication.
+The console starts as administrative staff. Choose **Switch role** to select an already-authorized professional or patient for the demo (**20** in the staff menu). The initial staff member is `Demo staff`; **19** in the staff menu registers another staff member. Each role has its own menu numbered consecutively from **1**. **0** always exits; use the numbers displayed for your current role. Patients can only access their own bookings and information. Professionals can record consultations for their assigned appointments and view clinical records for patients they treat. Login remains outside the PoC, as assumed in the SSDs; the session selector is not authentication.
+
+Staff menu:
 
 | Options | Workflow |
 |---|---|
 | 1–8 | Import/export availability, register professionals and patients, add/search availability, book, export calendars |
-| 9 | Create a referral to one professional or speciality |
-| 10 | Record a consultation for an assigned appointment |
-| 11 | Request a follow-up from an existing consultation |
-| 12–13 | Cancel or reschedule an appointment |
-| 14–15 | Join, remove, or change priority on a waitlist |
-| 16–19 | Search patients, view administrative/clinical information, register arrival |
-| 20–21 | Update a professional or delete unused availability |
-| 22 | Change demo session |
-| 23–24 | Manage service resources or register administrative staff |
+| 9–10 | Cancel or reschedule an appointment |
+| 11–12 | Join, remove, or change priority on a waitlist |
+| 13–15 | Search patients, view administrative information, register arrival |
+| 16–17 | Update a professional or delete unused availability |
+| 18–19 | Manage service resources or register administrative staff |
+| 20 | Switch role |
 
-To try the clinical workflow, book an appointment, switch to its professional with **22**, and record a consultation with **10**. Observations are required; diagnoses, treatment, follow-up requirements and notes may be left blank. Use **11** to request a follow-up, then book it through **6** in a staff or patient session. A follow-up request does not create an appointment automatically.
+Professional menu: **1** Create referral, **2** Record consultation, **3** Request follow-up, **4** View clinical record, **5** Search availability, **6** Switch role.
+
+Patient menu: **1** Book appointment, **2** Cancel appointment, **3** Reschedule appointment, **4** Join waitlist, **5** View my information, **6** Search availability, **7** Switch role.
+
+To try the clinical workflow, book an appointment, choose **Switch role**, select its professional, and choose **2. Record consultation**. Observations are required; diagnoses, treatment, follow-up requirements and notes may be left blank. Use **3** in the professional menu to request a follow-up, then choose **Book appointment** in a staff or patient session. A follow-up request does not create an appointment automatically.
 
 Waitlists accept a professional, speciality, or date range. Dates are optional for a professional or speciality. The console searches first and directs users to booking when matching availability exists. Priority is 1 (urgent), 2, or 3 (normal); equal priorities follow entry order. Cancellation checks patient conflicts and required referrals, then lists eligible patients for staff to contact. Booking after acceptance removes matching requests from the active waitlist. Rescheduling also marks requests satisfied by the new slot as booked. The PoC does not send messages or reserve a slot while someone considers an offer.
 
 Rescheduling keeps the appointment ID, patient, professional, clinic, service and referral. Failed changes preserve the original booking. Appointments with an arrival or consultation cannot be cancelled or moved. Availability with appointment history cannot be deleted. Professionals can have multiple specialties, entered with semicolons (for example, `Cardiology; Dermatology`). Updates cannot invalidate an existing appointment's referral.
 
-Resources are optional until assigned to a service through **23**. Configure them before booking that service. Every required resource must cover the appointment interval and be free; reservations are checked across professionals and clinics. Rescheduling moves the reservations and cancellation frees them. Professional and resource periods share the `Availability` table; each period has exactly one owner.
+Resources are optional until assigned to a service through **18** in the staff menu. Configure them before booking that service. Every required resource must cover the appointment interval and be free; reservations are checked across professionals and clinics. Rescheduling moves the reservations and cancellation frees them. Professional and resource periods share the `Availability` table; each period has exactly one owner.
 
 Consultations, follow-up requirements, waitlists, arrivals, resource reservations and activity logs are persisted with the existing records. Activity logs contain actor/action/record identifiers, not clinical notes. The diagrams retain their existing layout, with corrected fields and methods plus the supporting arrival and activity-log tables. Earlier PoC limitations are labelled historical.
 
 ## Calendar export
 
-Use **8** to export confirmed appointments by professional, patient, or referral type. Select a start date and output path. Existing files require confirmation before replacement; an empty result creates no file. Cancelled appointments are excluded.
+Use **8** in the staff menu to export confirmed appointments by professional, patient, or referral type. Select a start date and output path. Existing files require confirmation before replacement; an empty result creates no file. Cancelled appointments are excluded.
 
 The sample availability is in November 2026. Use a start date such as `2026-11-01` to export sample bookings after that month. Relative output paths start at the repository folder; parent folders must already exist. Calendar files are copies and cannot be imported back into this application.
 
