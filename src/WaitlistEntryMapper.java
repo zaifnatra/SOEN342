@@ -1,7 +1,9 @@
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public final class WaitlistEntryMapper extends AbstractMapper<WaitlistEntry> {
     WaitlistEntryMapper(MapperContext context) { super(context); }
@@ -38,11 +40,13 @@ public final class WaitlistEntryMapper extends AbstractMapper<WaitlistEntry> {
     }
 
     public List<WaitlistEntry> eligible(Appointment cancelled) {
+        Set<String> patients = new HashSet<>();
         return findWaiting().stream().filter(e -> e.matches(cancelled.getSlot()))
                 .filter(e -> !e.getPatient().equals(cancelled.getPatient()))
                 .filter(e -> !context.appointmentMapper.patientHasConflict(e.getPatient(), cancelled.getSlot(), null))
                 .filter(e -> !cancelled.getService().isReferralRequired() || context.referralMapper.findAll().stream()
                         .anyMatch(r -> "approved".equals(r.getStatus()) && r.isValidFor(e.getPatient(), cancelled.getProfessional(), cancelled.getService())))
+                .filter(e -> patients.add(e.getPatient().getPatientID()))
                 .toList();
     }
 

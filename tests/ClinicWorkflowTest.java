@@ -79,6 +79,24 @@ final class ClinicWorkflowTest {
         assertFalse(reopen().waitlistEntryMapper.findWaiting().stream().anyMatch(e -> e.getPatient().equals(urgent)));
     }
 
+    @Test void cancellationSuggestsEachPatientOnceUsingTheirHighestPriorityRequest() {
+        Appointment booked = book(patient, slot);
+        join(waiting, professional, null, 3);
+        Patient otherWaiting = patient("Other waiting");
+        join(otherWaiting, professional, null, 2);
+        WaitlistEntry urgent = join(waiting, null, speciality, 1);
+        join(waiting, null, null, 1);
+
+        List<WaitlistEntry> eligible = m.appointmentMapper.cancelAppointment(booked.getAppointmentID());
+
+        assertEquals(List.of(waiting, otherWaiting), eligible.stream().map(WaitlistEntry::getPatient).toList());
+        assertEquals(urgent.getEntryID(), eligible.get(0).getEntryID());
+        assertEquals(4, reopen().waitlistEntryMapper.findWaiting().size());
+        book(waiting, slot);
+        assertEquals(List.of(otherWaiting), reopen().waitlistEntryMapper.findWaiting().stream()
+                .map(WaitlistEntry::getPatient).toList());
+    }
+
     @Test void specialtyCancellationRequiresAMatchingReferralForWaitlistedPatients() {
         var service = m.medicalServiceMapper.find("MS2");
         var referral = m.referralMapper.newReferral(patient, other, "normal", "Reason", professional, null);
