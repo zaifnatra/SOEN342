@@ -140,7 +140,7 @@ Existing SSD choices retained and clarified:
 - We assume professional and specialty waitlist entries may include a date range.
 - We assume DateRangeWaitlistEntry requires only a date range, without a professional or specialty.
 
-## Iteration II PoC editing assumptions
+## Iteration II PoC editing assumptions (historical)
 
 - Referral creation is not exposed in the Iteration II PoC menu. Test booking with
   General consultation; specialist consultations still require a referral and cannot
@@ -149,7 +149,7 @@ Existing SSD choices retained and clarified:
   availability or a referral target already used in a booking. Lock flags are omitted;
   setters validate their inputs but do not recheck existing bookings or schedule conflicts.
 
-## Iteration II PoC CSV assumptions
+## Iteration II PoC CSV assumptions (historical)
 
 - Import asks only for a filename within `data/`, defaulting to `availability.csv`
   (Main Clinic) on Enter. `availability-second-clinic.csv` provides Second Clinic data.
@@ -164,36 +164,16 @@ Existing SSD choices retained and clarified:
 
 ## Iteration III console and calendar export assumptions
 
-- **Actor precondition:** the console is operated by an already-authorized administrative
-  staff member. Authentication and role identification occur outside this workflow.
-  The console has no login or runtime role checks; this assumption is not implemented
-  access control and does not permit patient/professional self-service exports.
-- Each console session starts empty. Import or create availability, register a patient,
-  then book an appointment before exporting. CSV import supplies availability only;
-  calendar export reads bookings made in the current session until persistence is integrated.
-- The export selector chooses exactly one professional, patient, or referral kind.
-  Referral kind means `ProfessionalReferral` or `SpecialityReferral`. The controller
-  supports both, but the console does not yet create/import referrals.
-- Appointment dates/times and the default start date use `America/Montreal`.
-  Start-date filtering includes that entire date and later dates. Output times are UTC.
-- All export modes include the appointment identifier and times, the treating
-  professional's title/name, type and specialty, and the appointment's clinic
-  name/address. Patient names, patient contact/insurance information, diagnoses,
-  and referral reasons are omitted in every mode.
-- No matches produces a message and leaves the output file untouched. The console
-  confirms overwrites. Custom output folders must already exist and be writable.
-- Calendar export creates a local `.ics` file for manual import into a calendar app;
-  it does not sync online calendars, restore application data, or provide persistence.
-- The export issue requires cancellation exclusion. Appointment status now stores
-  `confirmed` or `cancelled`, and every export mode filters to confirmed appointments.
-  Automated tests set cancellation state through `Appointment.cancel()`. Console
-  cancellation, slot rebooking, and waitlist workflows are separate work, outside
-  this export PR.
-- Cancellation does not update previously exported files or events already imported
-  into external calendars. The console exports snapshots, not synchronization updates.
-- **Outstanding integration:** bookings and appointment status remain in memory.
-  Persistence must store status and provide durable appointment IDs to prevent
-  calendar UID reuse across different application sessions.
-- **Outstanding validation:** imports of the iCal4j-generated files into Apple Calendar,
-  Google Calendar, and Outlook remain unverified. Automated parsing and console tests
-  do not replace these application-level checks.
+- Identity is already authenticated outside the PoC. The demo session selector chooses an existing staff member, professional, or patient; it is not a login mechanism. Menu access is checked by role, patient actions are limited to their own records, and consultation access requires a treating relationship.
+- SQLite preserves patients, clinical records, professionals, specialties, clinics, schedules, availability, appointments, referrals, consultations, follow-ups, waitlists, staff, resources, arrivals and activity logs between runs. Existing databases are migrated without resetting their records.
+- Professionals can have multiple specialties. Referral and waitlist matching accepts any assigned specialty. CSV lists multiple specialties separated by semicolons within the Specialty field.
+- Each availability belongs to exactly one professional schedule or resource. Professional intervals are individual appointment slots; a resource interval can cover several consecutive appointments. Booking and rescheduling check every required resource and reject overlaps.
+- Professional and specialty waitlist requests may omit dates. Date-range requests require both dates. The console searches matching availability first and creates the request only when no matching free slot exists. Priority is 1 (urgent), 2, or 3 (normal), then entry order.
+- Cancellation checks eligible waitlisted patients. Staff contact candidates and use normal booking after acceptance; the PoC sends no notifications and does not hold an offered slot. Waitlist entries managed by staff retain the staff association. Appointments do not store a staff reference.
+- Registration creates a patient and their clinical record together. Each appointment can have one consultation, recorded only once its scheduled start time has been reached in Montreal time. Observations are required; diagnoses, treatment, follow-up requirements and additional notes can be blank. Follow-up requests update the consultation and are booked separately.
+- Arrival can only be registered on the appointment date, using Montreal time. An appointment with an arrival or consultation cannot be cancelled or rescheduled. Availability with appointment history cannot be deleted. An active resource reservation prevents deletion of its availability. Specialty changes that invalidate an existing appointment referral are rejected.
+- Prescription and payment tracking are excluded. Additional information is stored as free text. Staff actions and record access are logged without copying clinical notes into the log.
+- Calendar export selects one professional, patient, or referral kind (`ProfessionalReferral` or `SpecialityReferral`). It reads persisted confirmed appointments; an omitted start date means today. Appointment dates use `America/Montreal`, and exported times use UTC.
+- Exports include appointment identifiers, times, professional type/specialties and clinic location. Professional exports use a neutral title; other exports name the treating professional. Patient names, contact details, insurance, diagnoses and referral reasons are excluded.
+- No matching appointments leaves the output file untouched. Overwrites require confirmation, and custom output folders must exist. Calendar files are snapshots for manual import, not synchronization or database backups.
+- Automated tests parse and validate the calendars. Import checks in Apple Calendar, Google Calendar and Outlook remain manual validation.
