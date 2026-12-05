@@ -1,3 +1,5 @@
+import java.util.Objects;
+
 /** Represents a clinical record associated with a patient. */
 public final class ClinicalRecord {
     private final String recordID;
@@ -20,5 +22,21 @@ public final class ClinicalRecord {
 
     /** @return patient associated with the record */
     public Patient patient() { return patient; }
+
+    /**
+     * Compares clinical records using their identifier and patient.
+     * @param other object to compare
+     * @return true if both records have the same identifier and patient
+     */
+    @Override public boolean equals(Object other) {
+        return this == other || other instanceof ClinicalRecord that
+                && recordID.equals(that.recordID) && patient.equals(that.patient);
+    }
+
+    /**
+     * Returns a hash code based on the record identifier and patient.
+     * @return hash code for this clinical record
+     */
+    @Override public int hashCode() { return Objects.hash(recordID, patient); }
 
 }

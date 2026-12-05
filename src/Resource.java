@@ -1,3 +1,5 @@
+import java.util.Objects;
+
 /** Represents a resource that may be required for a medical service (booked for an appointment). */
 public final class Resource {
     private final String resourceID;
@@ -24,12 +26,23 @@ public final class Resource {
     /** @return resource category */
     public String resourceType() { return resourceType; }
 
+    /**
+     * Compares resources using their identifier, name and type.
+     * @param other object to compare
+     * @return true if both resources have the same identifier, name and type
+     */
     @Override public boolean equals(Object other) {
         return this == other || other instanceof Resource that
                 && resourceID.equals(that.resourceID)
                 && resourceName.equals(that.resourceName)
                 && resourceType.equals(that.resourceType);
     }
+
+    /**
+     * Returns a hash code based on the resource identifier, name and type.
+     * @return hash code for this resource
+     */
+    @Override public int hashCode() { return Objects.hash(resourceID, resourceName, resourceType); }
 
     /** @return resource name and type */
     @Override public String toString() { return resourceName + " | " + resourceType; }

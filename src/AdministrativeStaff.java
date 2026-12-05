@@ -1,4 +1,6 @@
-/** Represents an administrative staff member in the appointment tracking system.*/
+import java.util.Objects;
+
+/** Represents an administrative staff member in the appointment tracking system. */
 public final class AdministrativeStaff {
     private final String staffID;
     private final String name;
@@ -19,6 +21,22 @@ public final class AdministrativeStaff {
 
     /** @return staff member's name */
     public String name() { return name; }
+
+    /**
+     * Compares staff members using their identifier and name.
+     * @param other object to compare
+     * @return true if both objects have the same identifier and name
+     */
+    @Override public boolean equals(Object other) {
+        return this == other || other instanceof AdministrativeStaff that
+                && staffID.equals(that.staffID) && name.equals(that.name);
+    }
+
+    /**
+     * Returns a hash code based on the staff identifier and name.
+     * @return hash code for this staff member
+     */
+    @Override public int hashCode() { return Objects.hash(staffID, name); }
 
     /** @return staff member's display name */
     @Override public String toString() { return name; }
