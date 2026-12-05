@@ -4,13 +4,25 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+/** Maps patient records and optional insurance information to domain objects. */
 public final class PatientMapper extends AbstractMapper<Patient> {
     PatientMapper(MapperContext context) { super(context); }
 
+ /**
+     * Finds a stored record by its persistent identifier.
+     * @param id persistent identifier
+     * @return matching object, or null if not found
+     */
     public Patient find(String id) { 
         return loadOne("SELECT * FROM Patient WHERE patientID = ?", id); 
     }
-
+/**
+     * Validates and inserts a new patient.
+     * @param info personal information containing firstName, lastName, dateOfBirth and phoneNumber
+     * @param insurance optional insurance information
+     * @return newly stored patient
+     * @throws IllegalArgumentException if patient information is invalid
+     */
     public Patient createPatient(Map<String, String> info, InsuranceInformation insurance) {
         String id = id("P");
         Patient candidate = new Patient(id, info.get("firstName"), info.get("lastName"),
@@ -20,7 +32,13 @@ public final class PatientMapper extends AbstractMapper<Patient> {
                 insurance == null ? null : insurance.getInsuranceType());
         return find(id);
     }
-    
+
+    /**
+     * Searches names, phone numbers, birth dates, identifiers and insurance numbers.
+     * @param query nonblank search term
+     * @return matching patients
+     * @throws IllegalArgumentException if the search term is blank
+     */
     public List<Patient> search(String query) {
         String term = Checks.text(query, "Search").toLowerCase(java.util.Locale.ROOT);
         return findAll().stream().filter(p -> p.getFirstName().toLowerCase(java.util.Locale.ROOT).contains(term)
@@ -29,10 +47,14 @@ public final class PatientMapper extends AbstractMapper<Patient> {
                 || p.getPatientID().equalsIgnoreCase(term)
                 || (p.getInsuranceInformation() != null && p.getInsuranceInformation().getInsuranceNumber().equalsIgnoreCase(term))).toList();
     }
-
+ /**
+     * Retrieves all stored records.
+     * @return list of stored objects
+     */
     public List<Patient> findAll() { return loadMany("SELECT * FROM Patient ORDER BY patientID"); }
     @Override protected Patient doLoad(ResultSet r) throws SQLException {
         String id = r.getString("patientID");
+        // Reuse the patient instance before attaching its clinical record.
         Patient patient = loadedObjects.computeIfAbsent(id, key -> {
             try {
                 String number = r.getString("insuranceNumber");

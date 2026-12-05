@@ -16,6 +16,13 @@ public final class MapperContext {
     public final ResourceMapper resourceMapper;
     public final AdministrativeStaffMapper administrativeStaffMapper;
 
+ /**
+     * Coordinates a transaction across mappers and clears their caches afterward.
+     * @param <T> result type
+     * @param work operations to execute together
+     * @return result of the supplied work
+     * @throws IllegalStateException if a JDBC transaction operation fails
+     */
     public <T> T transaction(java.util.function.Supplier<T> work) {
         try { return connection.transaction(work); }
         finally { clearCaches(); }
@@ -27,7 +34,13 @@ public final class MapperContext {
                 medicalServiceMapper, availabilityMapper, referralMapper, appointmentMapper,
                 clinicalRecordMapper, consultationMapper, waitlistEntryMapper, resourceMapper, administrativeStaffMapper)) mapper.clearCache();
     }
-
+ /**
+     * Records an application action in the persistent activity log.
+     * @param actor identifier of the acting user
+     * @param action description of the action
+     * @param recordID identifier or label of the affected record
+     * @throws IllegalStateException if the database operation fails
+     */
     public void log(String actor, String action, String recordID) {
         connection.read(db -> {
             try (var ps = db.prepareStatement("INSERT INTO ActivityLog(actor, action, recordID) VALUES (?, ?, ?)")) {
@@ -38,14 +51,26 @@ public final class MapperContext {
         });
     }
 
+     /**
+     * Initializes the mapper context using the default database.
+     */
     public MapperContext() {
         this(new DatabaseConnection());
     }
 
+ /**
+     * Initializes the mapper context using a specified database file.
+     * @param databasePath location of the SQLite database
+     */
     public MapperContext(java.nio.file.Path databasePath) {
         this(new DatabaseConnection(databasePath));
     }
-
+    
+  /**
+     * Initializes the schema and creates mappers sharing one connection manager.
+     * @param connection shared database connection manager
+     * @throws IllegalStateException if schema initialization fails
+     */
     public MapperContext(DatabaseConnection connection) {
         this.connection = connection;
         connection.initSchema();

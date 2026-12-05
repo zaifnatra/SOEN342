@@ -10,6 +10,13 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Scanner;
 
+/**
+ * Provides the console interface for the clinic appointment tracking system.
+ * Displays role-specific menus, validates user input and delegates operations
+ * to controllers and persistence mappers.
+ * Role selection simulates authorized actors rather than authenticating users.
+ */
+
 public class Console {
     private final MapperContext mappers;
     private final Scanner input;
@@ -17,6 +24,7 @@ public class Console {
     private final RegisterPatientController registerPatientController;
     private final AvailabilityCSV availabilityCSV;
 
+/** Creates a console using the default mapper context and standard input. */
     public Console() { this(new MapperContext(), new Scanner(System.in)); }
 
     Console(MapperContext mappers, Scanner input) {
@@ -34,6 +42,8 @@ public class Console {
     private AdministrativeStaff staff() {
         return role.equals("Staff") ? Checks.required(mappers.administrativeStaffMapper.find(actorID), "Staff") : null;
     }
+
+    // Internal action IDs remain stable even when displayed menu numbers vary by role.
 
     private static final List<String> ACTION_LABELS = List.of(
             "Exit", "Import availability CSV", "Register professional and workplace", "Register patient",
@@ -57,6 +67,7 @@ public class Console {
             throw new IllegalArgumentException("This option is not available for " + role + ".");
     }
 
+// Patients can see their own record and healthcare professionals can see patients that have confirmed appointments assigned to them
     private List<Patient> accessiblePatients() {
         if (role.equals("Patient")) return List.of(Checks.required(mappers.patientMapper.find(actorID), "Patient"));
         if (role.equals("Professional")) return mappers.appointmentMapper.findAll().stream()
@@ -65,6 +76,7 @@ public class Console {
         return mappers.patientMapper.findAll();
     }
 
+// Restricting appointment selction to records associated with the current actor 
     private List<Appointment> accessibleAppointments() {
         return mappers.appointmentMapper.findAll().stream().filter(a -> switch (role) {
             case "Patient" -> a.getPatient().getPatientID().equals(actorID);
@@ -73,10 +85,13 @@ public class Console {
         }).toList();
     }
 
+   /**
+     * Starts the clinic console application.
+     */
     public static void main(String[] args) {
         new Console().run();
     }
-
+/** runs the role specific menu loop until exit is selected */
     public void run() {
         printHeading("SOEN 342 - Clinic Proof of Concept");
         while (true) {
@@ -135,7 +150,17 @@ public class Console {
             }
         }
     }
-
+ /**
+     * Books an appointment starting at the requested time using an available slot.
+     * @param patientID identifier of the patient
+     * @param professionalID identifier of the healthcare professional
+     * @param clinicLocationID identifier of the clinic
+     * @param serviceType identifier of the medical service
+     * @param requestedDateTime requested appointment start time
+     * @param referralID referral identifier, or null or blank when not supplied
+     * @return the newly booked appointment
+     * @throws IllegalArgumentException if access is denied or no matching free slot exists
+     */
     public Appointment bookAppointment(String patientID, String professionalID, String clinicLocationID,
                                        String serviceType, LocalDateTime requestedDateTime, String referralID) {
         if (role.equals("Professional") || (role.equals("Patient") && !actorID.equals(patientID)))
@@ -154,11 +179,31 @@ public class Console {
         return mappers.appointmentMapper.newAppointment(patient, professional, clinic, service, slot, referral);
     }
 
+    /**
+     * Retrieves available appointment slots matching the supplied filters.
+     * @param professionalID professional identifier, or null for all professionals
+     * @param clinicLocationID clinic identifier, or null for all clinics
+     * @param from beginning of the search interval
+     * @param to end of the search interval
+     * @return matching available slots
+     */
     public List<Availability> searchAvailability(String professionalID, String clinicLocationID,
                                                  LocalDateTime from, LocalDateTime to) {
         return mappers.availabilityMapper.findAvailable(professionalID, clinicLocationID, from, to);
     }
 
+  /**
+     * Generates and stores availability slots for a registered workplace schedule.
+     * @param professionalID identifier of the healthcare professional
+     * @param clinicLocationID identifier of the clinic
+     * @param dateFrom first date of the range
+     * @param dateTo last date of the range
+     * @param repetitionPattern recurrence rule for selecting dates
+     * @param startTime start time of each slot
+     * @param endTime end time of each slot
+     * @return generated availability slots
+     * @throws IllegalArgumentException if the operation is not authorized
+     */
     public List<Availability> makeAvailability(String professionalID, String clinicLocationID, LocalDate dateFrom,
                                                LocalDate dateTo, String repetitionPattern, LocalTime startTime, LocalTime endTime) {
         authorizeOption("4");
@@ -169,10 +214,27 @@ public class Console {
         return slots;
     }
 
+    /**
+     * Imports availability from a CSV file, skipping duplicate slots.
+     * @param filePath path to the input CSV file
+     * @return number of newly imported slots
+     * @throws IOException if the file cannot be read
+     * @throws IllegalArgumentException if the operation is not authorized
+     */
+
     public int importAvailability(String filePath) throws IOException {
         authorizeOption("1");
         return availabilityCSV.importFromCSV(filePath);
     }
+
+
+    /**
+     * Exports availability information to a CSV file.
+     * @param filePath path to the output CSV file
+     * @return number of exported slots
+     * @throws IOException if the file cannot be written
+     * @throws IllegalArgumentException if the operation is not authorized
+     */
 
     public int exportAvailability(String filePath) throws IOException {
         authorizeOption("7");
@@ -200,6 +262,7 @@ public class Console {
         ProfessionalType type = choose(List.of(ProfessionalType.values()), "Professional type");
         List<String> names = specialtyNames(ask("Specialties separated by semicolons"));
         String address = Checks.text(ask("Clinic name/address"), "Clinic name/address");
+        // group professional, speciality, and workp;ace registration in one transaction
         HealthcareProfessional professional = mappers.transaction(() -> {
             List<MedicalSpeciality> specialties = names.stream().map(mappers.medicalSpecialityMapper::findOrCreate).toList();
             HealthcareProfessional registered = mappers.healthcareProfessionalMapper.findOrCreate(firstName, lastName, title, specialties, type);
@@ -394,7 +457,7 @@ private void exportCalendar() throws IOException {
             System.out.println("Resource updated.");
         }
     }
-
+// selection changed the session identity witout authenticating credentials 
     private void changeSession() {
         System.out.println("Select the already-authorized actor for this demo. This is not a login screen.");
         String selected = choose(List.of("Staff", "Professional", "Patient"), "Role");
@@ -470,6 +533,7 @@ private void exportCalendar() throws IOException {
             display(available);
             return;
         }
+        // Only staff can assign a priority other than the default normal priority.
         int priority = role.equals("Staff") ? chooseNumber("Priority (1 urgent, 3 normal)", 1, 3) : 3;
         System.out.println("Added to waitlist: " + mappers.waitlistEntryMapper.join(patient, professional, speciality, from, to, priority, staff()));
     }
