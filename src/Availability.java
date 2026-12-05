@@ -6,14 +6,22 @@ import java.util.UUID;
 public final class Availability {
     private final String availabilityID;
     private final ProfessionalSchedule schedule;
+    private final Resource resource;
     private LocalDate date;
     private LocalTime startTime;
     private LocalTime endTime;
 
     public Availability(String availabilityID, ProfessionalSchedule schedule, LocalDate date, LocalTime startTime,
                         LocalTime endTime) {
+        this(availabilityID, schedule, null, date, startTime, endTime);
+    }
+
+    public Availability(String availabilityID, ProfessionalSchedule schedule, Resource resource, LocalDate date,
+                        LocalTime startTime, LocalTime endTime) {
         this.availabilityID = Checks.text(availabilityID, "Availability ID");
-        this.schedule = Checks.required(schedule, "Schedule");
+        if ((schedule == null) == (resource == null)) throw new IllegalArgumentException("Choose a professional schedule or resource.");
+        this.schedule = schedule;
+        this.resource = resource;
         setPeriod(date, startTime, endTime);
     }
 
@@ -24,6 +32,8 @@ public final class Availability {
     public ProfessionalSchedule getSchedule() {
         return schedule;
     }
+
+    public Resource getResource() { return resource; }
 
     public LocalDate getDate() {
         return date;
@@ -91,7 +101,8 @@ public final class Availability {
 
     @Override
     public String toString() {
-        return date + " " + startTime + "–" + endTime + " | " + schedule.getProfessional().getName()
-                + " | " + schedule.getProfessional().getSpeciality() + " | " + schedule.getClinic().getAddress();
+        String target = resource != null ? resource.toString() : schedule.getProfessional().getName()
+                + " | " + schedule.getProfessional().getSpecialityNames() + " | " + schedule.getClinic().getAddress();
+        return date + " " + startTime + "–" + endTime + " | " + target;
     }
 }

@@ -21,7 +21,7 @@ public final class Appointment {
         this.service = Checks.required(service, "Service");
         this.slot = Checks.required(slot, "Slot");
         this.referral = referral;
-        if (!slot.getSchedule().getProfessional().equals(professional)
+        if (slot.getSchedule() == null || !slot.getSchedule().getProfessional().equals(professional)
                 || !slot.getSchedule().getClinic().equals(clinic)) {
             throw new IllegalArgumentException("The slot does not belong to that professional and clinic.");
         }

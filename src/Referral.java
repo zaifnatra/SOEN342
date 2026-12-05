@@ -69,7 +69,7 @@ public abstract class Referral {
 
     public boolean isValidFor(Patient requestedPatient, HealthcareProfessional professional, MedicalService service) {
         return patient.equals(requestedPatient) && (professional.equals(getTargetProfessional())
-                || professional.getSpeciality().equals(getTargetSpeciality()));
+                || professional.hasSpeciality(getTargetSpeciality()));
     }
 
     @Override

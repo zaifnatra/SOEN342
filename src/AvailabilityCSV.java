@@ -40,7 +40,7 @@ public class AvailabilityCSV {
             throw new IllegalArgumentException("CSV headers must be: " + String.join(",", HEADERS) + " (plus optional Clinic).");
         }
         List<CsvSlot> known = new ArrayList<>();
-        for (Availability slot : availabilityMapper.findAll()) {
+        for (Availability slot : availabilityMapper.findProfessionalSlots()) {
             known.add(CsvSlot.from(slot));
         }
         List<CsvSlot> pending = new ArrayList<>();
@@ -75,23 +75,26 @@ public class AvailabilityCSV {
                         + " Nothing was imported.");
             }
         }
-        List<Availability> slots = new ArrayList<>();
-        for (CsvSlot row : pending) {
-            MedicalSpeciality speciality = medicalSpecialityMapper.findOrCreate(row.specialty());
-            HealthcareProfessional professional = healthcareProfessionalMapper.findOrCreate(row.firstName(), row.lastName(), row.title(), speciality, row.type());
-            ClinicLocation clinic = clinicLocationMapper.findOrCreate(row.clinic());
-            ProfessionalSchedule schedule = professionalScheduleMapper.findOrCreate(professional, clinic);
-            slots.add(new Availability(schedule, row.date(), row.start(), row.end()));
-        }
-        availabilityMapper.addAll(slots);
-        return slots.size();
+        return availabilityMapper.context.transaction(() -> {
+            List<Availability> slots = new ArrayList<>();
+            for (CsvSlot row : pending) {
+                List<MedicalSpeciality> specialties = java.util.Arrays.stream(row.specialty().split(";"))
+                        .map(String::strip).map(medicalSpecialityMapper::findOrCreate).toList();
+                HealthcareProfessional professional = healthcareProfessionalMapper.findOrCreate(row.firstName(), row.lastName(), row.title(), specialties, row.type());
+                ClinicLocation clinic = clinicLocationMapper.findOrCreate(row.clinic());
+                ProfessionalSchedule schedule = professionalScheduleMapper.findOrCreate(professional, clinic);
+                slots.add(new Availability(schedule, row.date(), row.start(), row.end()));
+            }
+            availabilityMapper.addAll(slots);
+            return slots.size();
+        });
     }
 
     public int exportToCSV(String filePath) throws IOException {
         List<String> headers = new ArrayList<>(HEADERS);
         headers.add("Clinic");
         StringBuilder text = new StringBuilder(Csv.writeRow(headers));
-        List<Availability> slots = availabilityMapper.findAll();
+        List<Availability> slots = availabilityMapper.findProfessionalSlots();
         for (Availability slot : slots) {
             CsvSlot row = CsvSlot.from(slot);
             text.append(Csv.writeRow(List.of(row.firstName(), row.lastName(), row.title(), row.type().name(), row.specialty(),
@@ -134,13 +137,15 @@ public class AvailabilityCSV {
         Checks.interval(start, end);
         String clinic = headers.contains("Clinic") ? Checks.text(fields.get(headers.indexOf("Clinic")), "Clinic") : "Main Clinic";
         return new CsvSlot(fields.get(headers.indexOf("First Name")), fields.get(headers.indexOf("Last Name")),
-                fields.get(headers.indexOf("Title")), type, fields.get(headers.indexOf("Specialty")), clinic, date, start, end);
+                fields.get(headers.indexOf("Title")), type,
+                String.join("; ", java.util.Arrays.stream(fields.get(headers.indexOf("Specialty")).split(";", -1))
+                        .map(s -> Checks.text(s, "Specialty")).distinct().sorted(String.CASE_INSENSITIVE_ORDER).toList()), clinic, date, start, end);
     }
 
     private void validateProfessional(CsvSlot row) {
         HealthcareProfessional existing = healthcareProfessionalMapper.findByName(row.firstName(), row.lastName());
         if (existing != null && (!existing.getTitle().equalsIgnoreCase(row.title()) || existing.getType() != row.type()
-                || !existing.getSpeciality().getSpecialtyName().equalsIgnoreCase(row.specialty()))) {
+                || !existing.getSpecialityNames().equalsIgnoreCase(row.specialty()))) {
             throw new IllegalArgumentException("This professional already has different title/type/specialty details.");
         }
     }
@@ -150,7 +155,7 @@ public class AvailabilityCSV {
         static CsvSlot from(Availability slot) {
             HealthcareProfessional professional = slot.getSchedule().getProfessional();
             return new CsvSlot(professional.getFirstName(), professional.getLastName(), professional.getTitle(), professional.getType(),
-                    professional.getSpeciality().getSpecialtyName(), slot.getSchedule().getClinic().getAddress(),
+                    professional.getSpecialityNames(), slot.getSchedule().getClinic().getAddress(),
                     slot.getDate(), slot.getStartTime(), slot.getEndTime());
         }
 

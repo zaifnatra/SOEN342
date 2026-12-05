@@ -1,4 +1,5 @@
 # SOEN342
+
 SOEN342: Software Requirements and Deployment
 
 - Huzaifa Fareed (40272738)
@@ -7,44 +8,69 @@ SOEN342: Software Requirements and Deployment
 
 ## Run the PoC
 
-Requires JDK 17+ on PATH or configured through `JAVA_HOME`. The included Maven wrapper downloads Maven and dependencies automatically on the first run, which requires internet access. No separate Maven installation is needed. Build output goes into `target/`. From the repository folder (or VS Code terminal):
+Requires JDK 17+ on PATH or configured through `JAVA_HOME`. The Maven wrapper downloads Maven and dependencies on the first run. No separate Maven installation or VS Code extension is needed.
 
-**macOS / Linux:**
+macOS / Linux:
 
 ```bash
 bash run.sh
 ```
 
-**Windows (PowerShell or Command Prompt; no Git Bash needed):**
+Windows (PowerShell or Command Prompt):
 
 ```powershell
 .\run.bat
 ```
 
-No VS Code extension is needed to run these terminal commands.
-Use a JDK (which includes `javac`), not just a Java runtime. If setting `JAVA_HOME`,
-point it to the JDK installation directory, not its `bin/` folder.
+Import availability with **1**. Press Enter for `availability.csv`, or enter `availability-second-clinic.csv`. Files must be inside `data/`. Register a fictional patient with **3**, then book with **6**. Each availability interval is one appointment slot. Dates use `YYYY-MM-DD`; times use 24-hour `HH:MM`.
 
-Choose option **1**, then enter a CSV filename from `data/`, without the folder path.
-Press Enter for `availability.csv` (Main Clinic), or enter `availability-second-clinic.csv`
-for Second Clinic. You can also place your own availability CSV in `data/`. Register a fictional patient
-with **3**, then book with **6**. Set `JAVA_HOME` if your JDK is not on PATH.
+Records are saved automatically in `data/clinic.db` and remain after exit. Existing databases gain the new tables without deleting their records. CSV import/export still covers professional availability only. Build output goes into `target/`.
 
-Application records are stored in `data/clinic.db` using SQLite and remain available
-between runs. CSV exports availability only, not bookings or patients. The `.db` file
-is created automatically when the application starts.
-Each availability interval is one bookable slot. The console is operated by an
-already-authorized administrative staff member; authentication and role identification
-are preconditions outside this workflow, not checks implemented by the console.
-See the [Iteration III console assumptions](artifacts/assumptions-and-notes.md#iteration-iii-console-and-calendar-export-assumptions).
+The supplied `availability.csv` contains the eight sample slots from Iteration II, page 4. Import it once to create the professionals, specialties, clinic and availability. Register patients, book appointments and add waitlist requests through the menus; the handout's patient, booking and waitlist tables are not supported CSV import formats. Iteration III adds persistence, so restarting keeps this data rather than starting empty again.
 
-## Referral checks
+## Workflows
 
-The referral factory creates a `ProfessionalReferral` or `SpecialityReferral` with
-exactly one required, final target stored in its subclass. Abstract `Referral` exposes
-read-only target getters; the getter for the other target kind returns `null`.
+The console starts as administrative staff. Choose **Switch role** to select an already-authorized professional or patient for the demo (**20** in the staff menu). The initial staff member is `Demo staff`; **19** in the staff menu registers another staff member. Each role has its own menu numbered consecutively from **1**. **0** always exits; use the numbers displayed for your current role. Patients can only access their own bookings and information. Professionals can record consultations for their assigned appointments and view clinical records for patients they treat. Login remains outside the PoC, as assumed in the SSDs; the session selector is not authentication.
 
-Run all tests, including the existing referral checks and calendar export tests:
+Staff menu:
+
+| Options | Workflow |
+|---|---|
+| 1–8 | Import/export availability, register professionals and patients, add/search availability, book, export calendars |
+| 9–10 | Cancel or reschedule an appointment |
+| 11–12 | Join, remove, or change priority on a waitlist |
+| 13–15 | Search patients, view administrative information, register arrival |
+| 16–17 | Update a professional or delete unused availability |
+| 18–19 | Manage service resources or register administrative staff |
+| 20 | Switch role |
+
+Professional menu: **1** Create referral, **2** Record consultation, **3** Request follow-up, **4** View clinical record, **5** Search availability, **6** Switch role.
+
+Patient menu: **1** Book appointment, **2** Cancel appointment, **3** Reschedule appointment, **4** Join waitlist, **5** View my information, **6** Search availability, **7** Switch role.
+
+To try the clinical workflow, book an appointment, choose **Switch role**, select its professional, and choose **2. Record consultation**. Observations are required; diagnoses, treatment, follow-up requirements and notes may be left blank. Use **3** in the professional menu to request a follow-up, then choose **Book appointment** in a staff or patient session. A follow-up request does not create an appointment automatically.
+
+During booking, choose **0. No suitable slot** if none of the listed slots works. When there are no slots, this step is automatic. Choose **Join waitlist** or **Return to main menu**; joining keeps the patient already selected for booking. The separate **Join waitlist** menu option is also available.
+
+Waitlists accept a professional, speciality, or date range. Dates are optional for a professional or speciality. The console searches first and directs users to booking when matching availability exists. Priority is 1 (urgent), 2, or 3 (normal); equal priorities follow entry order. Cancellation checks patient conflicts and required referrals, then lists eligible patients for staff to contact. Booking after acceptance removes matching requests from the active waitlist. Rescheduling also marks requests satisfied by the new slot as booked. The PoC does not send messages or reserve a slot while someone considers an offer.
+
+To see suggested patients, choose **9. Cancel appointment** in the **Staff** menu and select a booking. The eligible waitlist appears immediately after cancellation, above the next main menu. Staff contact those patients in order, then use **6. Book appointment** after acceptance. A patient cancelling their own appointment sees only the eligible count. **12. Manage waitlist** lists all waiting requests for removal or priority changes, not suggestions for a specific slot.
+
+Rescheduling keeps the appointment ID, patient, professional, clinic, service and referral. Failed changes preserve the original booking. Appointments with an arrival or consultation cannot be cancelled or moved. Availability with appointment history cannot be deleted. Professionals can have multiple specialties, entered with semicolons (for example, `Cardiology; Dermatology`). Updates cannot invalidate an existing appointment's referral.
+
+Resources are optional until assigned to a service through **18** in the staff menu. Configure them before booking that service. Every required resource must cover the appointment interval and be free; reservations are checked across professionals and clinics. Rescheduling moves the reservations and cancellation frees them. Professional and resource periods share the `Availability` table; each period has exactly one owner.
+
+Consultations, follow-up requirements, waitlists, arrivals, resource reservations and activity logs are persisted with the existing records. Activity logs contain actor/action/record identifiers, not clinical notes. The diagrams retain their existing layout, with corrected fields and methods plus the supporting arrival and activity-log tables. Earlier PoC limitations are labelled historical.
+
+## Calendar export
+
+Use **8** in the staff menu to export confirmed appointments by professional, patient, or referral type. Select a start date and output path. Existing files require confirmation before replacement; an empty result creates no file. Cancelled appointments are excluded.
+
+The sample availability is in November 2026. Use a start date such as `2026-11-01` to export sample bookings after that month. Relative output paths start at the repository folder; parent folders must already exist. Calendar files are copies and cannot be imported back into this application.
+
+Exports include appointment IDs, times, professional type/speciality and clinic location. They exclude patient names, contact details, insurance, diagnoses and referral reasons. Professional exports use `Appointment` as the title; other exports name the treating professional. Times are converted from Montreal time to UTC using iCal4j.
+
+## Tests
 
 ```bash
 ./mvnw test
@@ -52,89 +78,11 @@ Run all tests, including the existing referral checks and calendar export tests:
 
 On Windows: `.\mvnw.cmd test`.
 
-## iCalendar Export
+Tests cover referrals, calendar contents/privacy, SQLite restarts, consultation access, follow-ups, cancellation, rescheduling, waitlist eligibility and ordering, arrivals, patient search, professional updates, resource conflicts, transaction rollback, and console workflows. Imports into Apple Calendar, Google Calendar and Outlook still need manual checking.
 
-The system supports exporting booked appointments to an iCalendar (.ics) file using the Gateway design pattern.
+## Project documents
 
-### How to export appointments
-
-First import or create availability, register a fictional patient, and book a
-General consultation in the same session. Availability alone is not an appointment.
-Enter the displayed list numbers when selecting records. Dates use `YYYY-MM-DD`;
-times entered when creating availability use 24-hour `HH:MM`.
-
-1. Run the application.
-2. Select option 8 (Export booked appointments to iCalendar).
-3. Select one of the following export types:
-   - By healthcare professional
-   - By patient
-   - By referral type (professional or speciality)
-4. Select the corresponding professional, patient or referral type.
-5. Enter a start date in YYYY-MM-DD format or press Enter to use today's date.
-6. Enter an output filename or press Enter to use `appointments.ics`.
-
-Only confirmed appointments occurring on or after the selected start date are exported. If no appointments match, the console reports this and no file is created or overwritten. Existing output files require confirmation before replacement.
-
-The sample CSV contains November 2026 dates. To export a booking made from those
-slots after those dates have passed, enter a start date such as `2026-11-01`.
-The default file is saved in the repository folder. Relative paths are resolved
-there too; any parent folder in a custom path must already exist and be writable.
-The console appends `.ics` if needed. Exported files remain after exit, but they
-are calendar copies, not a backup that this application can reload.
-
-### Confidentiality
-
-All three export modes include the appointment identifier and times, a description
-with the treating professional's type and specialty, and the appointment's clinic
-name/address in the calendar location field. Professional exports use `Appointment`
-as the title; patient and referral exports name the treating professional (for example,
-`Appointment with Dr Alex One`). Patient names, patient contact information, insurance
-information, diagnoses, and referral reasons are excluded from every export.
-
-Appointment times are converted from the Montreal time zone to UTC. The generated file can be imported into external calendar applications such as Apple Calendar.
-
-### Implementation
-
-- `CalendarExportController.java`: Handles appointment retrieval and filtering.
-- `CalendarExportGateway.java`: Adapts appointments to iCal4j 4.2.5 calendar/events, validates them, and writes the iCalendar file. Library-specific objects stay inside this Gateway.
-- `Console.java`: Provides the calendar export menu and handles user input.
-- `CalendarExportTest.java`: Tests calendar export functionality.
-
-### Testing
-
-Run only the calendar export tests:
-
-```bash
-./mvnw -Dtest=CalendarExportTest test
-```
-
-On Windows: `.\mvnw.cmd -Dtest=CalendarExportTest test`.
-
-Tests parse and validate the generated calendars and check exact appointment selection, cancellation exclusion, inclusive date boundaries, professional/clinic details and privacy for all export modes, winter/summer UTC conversion, text escaping, stable IDs across repeated exports, and failure/empty-result handling.
-
-Manual import checks remain pending for Apple Calendar, Google Calendar, and Outlook. Export fictional appointments through option 8, import the file into a test calendar, and verify event count, title, times, and privacy. Check both winter and summer dates: a 09:00 Montreal appointment is 14:00 UTC in winter and 13:00 UTC in summer.
-
-### Integration limitations
-
-- Appointment status supports `confirmed` and `cancelled`, and exports exclude cancelled records.
-  The console cancellation and waitlist workflows are separate work; they are not included in this export PR.
-- The PoC persists its implemented patient, professional, clinic, schedule, availability,
-  referral, service, and appointment data in SQLite. The schema does not yet cover
-  waitlists, resources, consultations, clinical records, or administrative staff.
-- The console assumes authorized staff and does not enforce roles.
-- Referral export is tested with constructed referrals; the console does not yet create/import them.
-- Appointment IDs are persisted and remain stable across application restarts.
-
-## Use Cases
-
-The [initial requirements](artifacts/initial-requirements.md) list the critical and
-non-critical use cases, their descriptions, and actors.
-
-[SSD assumptions are here](artifacts/assumptions-and-notes.md).
-
-[Class diagrams and mapper connections](artifacts/ClassDiagrams/README.md).
-
-## Contributing
-
-See the [team workflow](.github/CONTRIBUTING.md) for issue templates, PR guidance,
-and the one-approval review requirement for `main`.
+- [Requirements](artifacts/initial-requirements.md)
+- [SSD assumptions](artifacts/assumptions-and-notes.md)
+- [Class diagrams](artifacts/ClassDiagrams/README.md)
+- [Team workflow](.github/CONTRIBUTING.md)
