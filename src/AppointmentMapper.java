@@ -9,20 +9,20 @@ public class AppointmentMapper extends AbstractMapper<Appointment> {
     AppointmentMapper() { super(null); }
     AppointmentMapper(MapperContext context) { super(context); }
 
- /**
+    /**
      * Finds a stored record by its persistent identifier.
      * @param id persistent identifier
      * @return matching object, or null if not found
      */
     public Appointment find(String id) { return loadOne("SELECT * FROM Appointment WHERE appointmentID=?", id); }
 
-       /**
+    /**
      * Retrieves all stored records.
      * @return list of stored objects
      */
     public List<Appointment> findAll() { return loadMany("SELECT * FROM Appointment ORDER BY rowid"); }
 
-  /**
+    /**
      * Checks for overlapping confirmed appointments for a professional.
      * @param professionalID professional identifier
      * @param date appointment date
@@ -35,6 +35,13 @@ public class AppointmentMapper extends AbstractMapper<Appointment> {
                 && a.getProfessional().getProfessionalID().equals(professionalID) && a.overlaps(date, start, end));
     }
 
+    /**
+     * Checks for overlapping confirmed appointments for a patient.
+     * @param patient patient to check
+     * @param slot availability slot to check
+     * @param exceptID appointment identifier to exclude from the check
+     * @return whether a confirmed appointment overlaps
+     */
     boolean patientHasConflict(Patient patient, Availability slot, String exceptID) {
         return findAll().stream().anyMatch(a -> !a.getAppointmentID().equals(exceptID) && a.isConfirmed()
                 && a.getPatient().equals(patient) && a.overlaps(slot.getDate(), slot.getStartTime(), slot.getEndTime()));
@@ -42,7 +49,7 @@ public class AppointmentMapper extends AbstractMapper<Appointment> {
 
     private void validate(Patient patient, HealthcareProfessional professional, ClinicLocation clinic,
                           MedicalService service, Availability slot, Referral referral, String exceptID) {
-                            // Apply domain constructor rules before checking persistent scheduling conflicts.
+        // Apply domain constructor rules before checking persistent scheduling conflicts.
         new Appointment("validation", patient, professional, clinic, service, slot, referral);
         if (referral != null && !"approved".equals(referral.getStatus()))
             throw new IllegalArgumentException("Referral must be approved.");

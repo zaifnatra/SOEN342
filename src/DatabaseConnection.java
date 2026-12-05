@@ -12,12 +12,12 @@ public final class DatabaseConnection {
     private final Path databasePath;
     private final String jdbcUrl;
 
-/** Uses the default persistent database */
+    /** Uses the default persistent database */
     public DatabaseConnection() {
         this(Path.of("data", "clinic.db"));
     }
 
-/**
+    /**
      * Configures a SQLite database at the supplied path.
      * @param databasePath location of the database file
      */
@@ -26,12 +26,12 @@ public final class DatabaseConnection {
         this.databasePath = databasePath.toAbsolutePath();
         this.jdbcUrl = "jdbc:sqlite:" + this.databasePath;
     }
-   /**
+
+    /**
      * Opens a JDBC connection with foreign-key enforcement enabled.
      * @return open connection, which the caller must close
      * @throws SQLException if opening or configuring the connection fails
      */
-
     public Connection getConnection() throws SQLException {
         Connection connection = DriverManager.getConnection(jdbcUrl);
         try (Statement statement = connection.createStatement()) {
@@ -48,10 +48,10 @@ public final class DatabaseConnection {
      * Represents JDBC work that may throw a checked SQL exception.
      * @param <T> result type
      */
-    
     @FunctionalInterface
     public interface SqlWork<T> { T apply(Connection db) throws SQLException; }
- /**
+ 
+    /**
      * Executes JDBC work using the active transaction connection, if present.
      * Otherwise opens and closes a separate connection for the operation.
      * @param <T> result type
@@ -59,7 +59,6 @@ public final class DatabaseConnection {
      * @return operation result
      * @throws IllegalStateException if a SQL operation fails
      */
-
     public <T> T read(SqlWork<T> work) {
         try {
             Connection current = transactionConnection.get();
@@ -67,7 +66,8 @@ public final class DatabaseConnection {
             try (Connection db = getConnection()) { return work.apply(db); }
         } catch (SQLException e) { throw persistenceError("operation", e); }
     }
- /**
+
+    /**
      * Runs work in a transaction, committing on success and rolling back on failure.
      * Nested calls reuse the outer transaction rather than committing independently.
      * @param <T> result type
@@ -75,7 +75,6 @@ public final class DatabaseConnection {
      * @return result of the supplied work
      * @throws IllegalStateException if a JDBC transaction operation fails
      */
-
     public <T> T transaction(java.util.function.Supplier<T> work) {
         if (transactionConnection.get() != null) return work.get();
         try (Connection db = getConnection()) {
@@ -91,12 +90,12 @@ public final class DatabaseConnection {
             } finally { transactionConnection.remove(); }
         } catch (SQLException e) { throw persistenceError("transaction", e); }
     }
- /**
+    
+    /**
      * Creates missing tables, seeds default services and applies schema migrations.
      * Also creates clinical records for existing patients who lack one.
      * @throws IllegalStateException if database initialization fails
      */
-
     public void initSchema() {
         try {
             Files.createDirectories(databasePath.getParent());
@@ -191,7 +190,8 @@ public final class DatabaseConnection {
             }
         }
     }
-// Removes the obsolete appointment-to-staff column.
+
+    // Removes the obsolete appointment-to-staff column.
     private void removeAppointmentStaff(Connection db) throws SQLException {
         try (Statement s = db.createStatement(); var version = s.executeQuery("PRAGMA user_version")) {
             if (version.next() && version.getInt(1) >= 2) return;
@@ -215,7 +215,6 @@ public final class DatabaseConnection {
      * @param cause original exception
      * @return exception describing the SQLite failure
      */
-
     public static IllegalStateException persistenceError(String action, Exception cause) {
         return new IllegalStateException("SQLite " + action + " failed: " + cause.getMessage(), cause);
     }

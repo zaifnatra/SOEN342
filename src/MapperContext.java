@@ -16,7 +16,7 @@ public final class MapperContext {
     public final ResourceMapper resourceMapper;
     public final AdministrativeStaffMapper administrativeStaffMapper;
 
- /**
+    /**
      * Coordinates a transaction across mappers and clears their caches afterward.
      * @param <T> result type
      * @param work operations to execute together
@@ -34,7 +34,7 @@ public final class MapperContext {
                 medicalServiceMapper, availabilityMapper, referralMapper, appointmentMapper,
                 clinicalRecordMapper, consultationMapper, waitlistEntryMapper, resourceMapper, administrativeStaffMapper)) mapper.clearCache();
     }
- /**
+    /**
      * Records an application action in the persistent activity log.
      * @param actor identifier of the acting user
      * @param action description of the action
@@ -51,14 +51,14 @@ public final class MapperContext {
         });
     }
 
-     /**
+    /**
      * Initializes the mapper context using the default database.
      */
     public MapperContext() {
         this(new DatabaseConnection());
     }
 
- /**
+    /**
      * Initializes the mapper context using a specified database file.
      * @param databasePath location of the SQLite database
      */
@@ -66,7 +66,7 @@ public final class MapperContext {
         this(new DatabaseConnection(databasePath));
     }
     
-  /**
+    /**
      * Initializes the schema and creates mappers sharing one connection manager.
      * @param connection shared database connection manager
      * @throws IllegalStateException if schema initialization fails

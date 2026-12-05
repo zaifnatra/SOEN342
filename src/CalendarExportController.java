@@ -15,7 +15,7 @@ public final class CalendarExportController {
     private final AppointmentMapper appointmentMapper;
     private final CalendarExportGateway gateway;
 
- /**
+    /**
      * Creates a controller backed by the appointment mapper.
      *
      * @param appointmentMapper mapper used to retrieve stored appointments
@@ -26,7 +26,7 @@ public final class CalendarExportController {
         this.gateway = new CalendarExportGateway();
     }
 
-      /**
+    /**
      * Exports confirmed appointments for a selected healthcare professional.
      *
      * @param professionalID identifier of the selected healthcare professional
@@ -48,7 +48,7 @@ public final class CalendarExportController {
         gateway.export(appointments, filePath, false);
     }
 
- /**
+    /**
      * Exports confirmed appointments for a selected patient without including patient identity in the calendar.
      *
      * @param patientID identifier of the selected patient
@@ -57,7 +57,6 @@ public final class CalendarExportController {
      * @throws IllegalArgumentException if no appointments match
      * @throws IOException if calendar validation or writing fails
      */
-
     public void exportByPatient(String patientID,
                                 LocalDate startDate,
                                 Path filePath) throws IOException {
@@ -71,7 +70,7 @@ public final class CalendarExportController {
         gateway.export(appointments, filePath, true);
     }
 
-/**
+    /**
      * Exports confirmed appointments associated with the selected referral type.
      *
      * @param referralType either professional or speciality (case-insensitive)
@@ -79,7 +78,7 @@ public final class CalendarExportController {
      * @param filePath destination iCalendar file
      * @throws IllegalArgumentException if no appointments match or the referral type is invalid
      * @throws IOException if calendar validation or writing fails
-*/
+     */
     public void exportByReferralType(String referralType,
                                      LocalDate startDate,
                                      Path filePath) throws IOException {
@@ -110,7 +109,7 @@ public final class CalendarExportController {
             LocalDate startDate,
             Predicate<Appointment> filter) {
                 
-// use the clinic time zone so the default date matches local appointment dates
+        // use the clinic time zone so the default date matches local appointment dates
         LocalDate effectiveStartDate = startDate == null
                 ? LocalDate.now(ZoneId.of("America/Montreal"))
                 : startDate;

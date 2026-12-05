@@ -8,7 +8,7 @@ import java.util.Map;
 public final class PatientMapper extends AbstractMapper<Patient> {
     PatientMapper(MapperContext context) { super(context); }
 
- /**
+    /**
      * Finds a stored record by its persistent identifier.
      * @param id persistent identifier
      * @return matching object, or null if not found
@@ -16,7 +16,8 @@ public final class PatientMapper extends AbstractMapper<Patient> {
     public Patient find(String id) { 
         return loadOne("SELECT * FROM Patient WHERE patientID = ?", id); 
     }
-/**
+
+    /**
      * Validates and inserts a new patient.
      * @param info personal information containing firstName, lastName, dateOfBirth and phoneNumber
      * @param insurance optional insurance information
@@ -47,7 +48,8 @@ public final class PatientMapper extends AbstractMapper<Patient> {
                 || p.getPatientID().equalsIgnoreCase(term)
                 || (p.getInsuranceInformation() != null && p.getInsuranceInformation().getInsuranceNumber().equalsIgnoreCase(term))).toList();
     }
- /**
+
+    /**
      * Retrieves all stored records.
      * @return list of stored objects
      */
