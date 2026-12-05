@@ -55,6 +55,7 @@ public final class Consultation {
     public String followUpRequirements() { return followUpRequirements; }
     /** @return additional clinical notes */
     public String additionalInformation() { return additionalInformation; }
+    
     /** @return appointment and recorded clinical information */
     @Override public String toString() {
         return appointment + " | Observations: " + observations + " | Diagnoses: " + diagnoses

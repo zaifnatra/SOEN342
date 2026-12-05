@@ -1,4 +1,4 @@
-/** Represents an administrative staff member in the appointment tracking system. First logged in user.*/
+/** Represents an administrative staff member in the appointment tracking system.*/
 public final class AdministrativeStaff {
     private final String staffID;
     private final String name;

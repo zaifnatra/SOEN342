@@ -12,7 +12,6 @@ public class RegisterPatientController {
      *
      * @param patientMapper mapper used to persist patient information
      */
-
     public RegisterPatientController(PatientMapper patientMapper) {
         this.patientMapper = patientMapper;
     }
@@ -26,15 +25,15 @@ public class RegisterPatientController {
      * @return the registered patient with an associated clinical record
      * @throws IllegalArgumentException if required registration information is invalid
      */
-
     public Patient registerPatient(Map<String, String> personalInformation, Map<String, String> insuranceInformation) {
         for (String field : new String[]{"firstName", "lastName", "dateOfBirth", "phoneNumber"}) {
             Checks.text(personalInformation.get(field), field);
         }
         InsuranceInformation insurance = insuranceInformation == null ? null : new InsuranceInformation(
                 insuranceInformation.get("insuranceNumber"), insuranceInformation.get("insuranceType"));
-                // keep patient registration and clinical record creation in one transaction
-                // so regisration does not leave a patient without a clinical record on failure 
+                
+        // keep patient registration and clinical record creation in one transaction
+        // so regisration does not leave a patient without a clinical record on failure 
         return patientMapper.context.transaction(() -> {
             Patient patient = patientMapper.createPatient(personalInformation, insurance);
             patient.setClinicalRecord(patientMapper.context.clinicalRecordMapper.findOrCreate(patient));

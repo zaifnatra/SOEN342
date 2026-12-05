@@ -18,7 +18,7 @@ public final class ClinicalRecord {
     /** @return unique clinical record identifier */
     public String recordID() { return recordID; }
 
-/** @return patient associated with the record */
+    /** @return patient associated with the record */
     public Patient patient() { return patient; }
 
 }

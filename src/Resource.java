@@ -1,4 +1,4 @@
-/** Represents a resource that may be required for a medical service. */
+/** Represents a resource that may be required for a medical service (booked for an appointment). */
 public final class Resource {
     private final String resourceID;
     private final String resourceName;
