@@ -86,3 +86,8 @@ Tests cover referrals, calendar contents/privacy, SQLite restarts, consultation 
 - [SSD assumptions](artifacts/assumptions-and-notes.md)
 - [Class diagrams](artifacts/ClassDiagrams/README.md)
 - [Team workflow](.github/CONTRIBUTING.md)
+
+
+## User Guide
+
+For console menu descriptions, step-by-step workflows, input formats, file handling and troubleshooting, refer to the [Console User Guide](USER_GUIDE.md).
