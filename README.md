@@ -6,6 +6,14 @@ SOEN342: Software Requirements and Deployment
 - Sia Shah (40275251)
 - Maëlys Arnaud (40278798)
 
+## Project documents
+
+- [Requirements](artifacts/initial-requirements.md)
+- [SSD assumptions](artifacts/assumptions-and-notes.md)
+- [Interaction diagrams](artifacts/InteractionDiagrams/README.md)
+- [Class diagrams](artifacts/ClassDiagrams/README.md)
+- [Team workflow](.github/CONTRIBUTING.md)
+
 ## Run the PoC
 
 Requires JDK 17+ on PATH or configured through `JAVA_HOME`. The Maven wrapper downloads Maven and dependencies on the first run. No separate Maven installation or VS Code extension is needed.
@@ -62,6 +70,10 @@ Resources are optional until assigned to a service through **18** in the staff m
 
 Consultations, follow-up requirements, waitlists, arrivals, resource reservations and activity logs are persisted with the existing records. Activity logs contain actor/action/record identifiers, not clinical notes. The diagrams retain their existing layout, with corrected fields and methods plus the supporting arrival and activity-log tables. Earlier PoC limitations are labelled historical.
 
+## User Guide
+
+For console menu descriptions, step-by-step workflows, input formats, file handling and troubleshooting, refer to the [Console User Guide](USER_GUIDE.md).
+
 ## Calendar export
 
 Use **8** in the staff menu to export confirmed appointments by professional, patient, or referral type. Select a start date and output path. Existing files require confirmation before replacement; an empty result creates no file. Cancelled appointments are excluded.
@@ -79,15 +91,3 @@ Exports include appointment IDs, times, professional type/speciality and clinic 
 On Windows: `.\mvnw.cmd test`.
 
 Tests cover referrals, calendar contents/privacy, SQLite restarts, consultation access, follow-ups, cancellation, rescheduling, waitlist eligibility and ordering, arrivals, patient search, professional updates, resource conflicts, transaction rollback, and console workflows. Imports into Apple Calendar, Google Calendar and Outlook still need manual checking.
-
-## Project documents
-
-- [Requirements](artifacts/initial-requirements.md)
-- [SSD assumptions](artifacts/assumptions-and-notes.md)
-- [Class diagrams](artifacts/ClassDiagrams/README.md)
-- [Team workflow](.github/CONTRIBUTING.md)
-
-
-## User Guide
-
-For console menu descriptions, step-by-step workflows, input formats, file handling and troubleshooting, refer to the [Console User Guide](USER_GUIDE.md).
