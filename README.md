@@ -10,29 +10,10 @@ SOEN342: Software Requirements and Deployment
 
 ### First-time setup
 
-1. Install **JDK 17** (or a newer JDK), for example [Eclipse Temurin](https://adoptium.net/installation/). Choose the **JDK**, which includes the Java compiler.
-2. Set `JAVA_HOME` to the JDK installation folder (not its `bin` folder), and add that JDK's `bin` folder to `PATH`. Reopen your terminal after changing environment variables; restart VS Code if using its terminal.
-3. Open a terminal in the repository folder containing `pom.xml`, `mvnw`, and `mvnw.cmd`, then check the setup:
+1. Install [JDK 17](https://adoptium.net/temurin/releases/?version=17) if you don't already have it, then restart your terminal or VS Code.
+2. Open a terminal in the project folder and run the command below for your operating system.
 
-macOS / Linux:
-
-```bash
-java -version
-javac -version
-./mvnw -v
-```
-
-Windows (PowerShell or Command Prompt):
-
-```powershell
-java -version
-javac -version
-.\mvnw.cmd -v
-```
-
-The Java and compiler versions must be **17 or newer**. Also check the **Java version** and **Java home** reported by the wrapper: those identify the JDK Maven actually uses and may differ from `java -version` if `JAVA_HOME` points to another installation.
-
-The included [Maven wrapper](https://maven.apache.org/tools/wrapper/) downloads Maven automatically; the first build also downloads dependencies, so internet access is required for initial setup. No separate Maven installation or VS Code extension is needed. Use `./mvnw` or `.\mvnw.cmd` for Maven commands in this project.
+Maven downloads automatically on the first run, so you'll need internet access. No VS Code extension is required. If Java gives an error, see [Setup troubleshooting](#setup-troubleshooting).
 
 ### Start the application
 
