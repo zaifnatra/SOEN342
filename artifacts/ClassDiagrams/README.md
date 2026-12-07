@@ -1,27 +1,27 @@
 # Class diagrams
 
-Both diagrams are part of the final submission and provide complementary views of the design.
+Both diagrams are part of the final submission.
 
-- [Main class diagram](uml-class-diagram.png): domain classes, application operations, and calendar export integration.
-- [Mapper connections](mapper-connections.png): a focused view of mapper inheritance and selected dependencies.
+- [Main class diagram](uml-class-diagram.png): classes, methods, and calendar export.
+- [Mapper connections](mapper-connections.png): how the mappers connect to other classes.
 
-## Reading the detail
+## Reading the diagrams
 
-- The mapper detail shows 13 concrete mappers inheriting from `AbstractMapper`; the shared line ends in a hollow triangle pointing to the parent. The implementation has 14 concrete mappers, including `AdministrativeStaffMapper`, which is outside this detail view.
-- Typed attributes identify mapper references, such as `patientMapper: PatientMapper`. Solid open arrows show navigable associations. This follows lecture 13, slides 12–15 and 23.
-- Dashed open arrows show use-case dependencies on `ClinicalRecordMapper` and `ConsultationMapper`. Each class appears once, with dependency arrows connected directly to its box.
-- Most operations and domain associations are omitted from the detail. Use the main class diagram and [interaction diagrams](../InteractionDiagrams/) for those details.
+- The mapper diagram shows 13 mappers extending `AbstractMapper`. The hollow triangle points to the parent class. The code has 14 mappers; `AdministrativeStaffMapper` appears in the main diagram only.
+- Fields such as `patientMapper: PatientMapper` show references to other objects. Solid open arrows show which objects can access others, following lecture 13, slides 12–15 and 23.
+- Dashed open arrows show that a class uses `ClinicalRecordMapper` or `ConsultationMapper`.
+- For methods and other class relationships, see the main diagram and [interaction diagrams](../InteractionDiagrams/).
 
-## Implementation context
+## Code notes
 
-`MapperContext` supplies the concrete mappers to the console and coordinates their shared database connection and transactions. All 14 concrete mappers inherit from `AbstractMapper` and persist records in SQLite.
+`MapperContext` gives the console access to the mappers and manages their shared database connection and transactions. All 14 mappers extend `AbstractMapper` and save records in SQLite.
 
-Insurance information is stored with the patient, so there is no separate `InsuranceInformationMapper`. Registration creates the patient and associated clinical record in one transaction; the [registration interaction diagram](../InteractionDiagrams/RegisterPatientUseCase/registerPatient-interaction-diagram.png) shows the participating objects.
+Insurance is saved with the patient, so there is no `InsuranceInformationMapper`. Registration saves the patient and clinical record together. The [registration interaction diagram](../InteractionDiagrams/RegisterPatientUseCase/registerPatient-interaction-diagram.png) shows the objects involved.
 
-The main diagram reflects shared professional/resource availability, optional waitlist dates, string identifiers and the current consultation methods. Prescription and payment tracking are excluded. Specialties are associated with professionals through `Professional_Speciality`; a professional can have several.
+The main diagram shows professional and resource availability, optional waitlist dates, string IDs, and consultation methods. Payments and prescriptions are outside the project scope. A professional can have several specialties, linked through `Professional_Speciality`.
 
-The system data model includes the supporting `PatientArrival` and `ActivityLog` tables. `ActivityLog.recordID` is a reference to the record involved in an action, not a foreign key to `ClinicalRecord`.
+The data model includes `PatientArrival` and `ActivityLog`. `ActivityLog.recordID` identifies the record involved in an action; it is not a foreign key to `ClinicalRecord`.
 
-`AdministrativeStaffMapper` is placed beside `AdministrativeStaff` in the main diagram and stores named staff for the optional waitlist association. `MapperContext.log()` writes activity records through `DatabaseConnection`.
+`AdministrativeStaffMapper` sits beside `AdministrativeStaff` in the main diagram. It saves staff records that waitlist entries can link to. `MapperContext.log()` saves activity through `DatabaseConnection`.
 
-Both PNGs contain editable draw.io data. Open a PNG directly in draw.io to edit it; no separate source file is needed.
+Both PNGs can be edited directly in draw.io.

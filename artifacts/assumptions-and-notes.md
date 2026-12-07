@@ -2,7 +2,7 @@
 
 These notes describe the final submission. SSD assumptions are grouped by contributor and use case.
 
-The SSDs assume an already-authorized actor. The console selects a staff, professional, or patient session and enforces role and record-access restrictions; login and identity verification are outside the application.
+The SSDs assume the user already has permission to use the system. The console lets the user select a staff, professional, or patient session, then limits actions and records by role. The application does not verify identity or provide a login.
 
 ## Sia
 
@@ -13,8 +13,8 @@ The SSDs assume an already-authorized actor. The console selects a staff, profes
 - We assume healthcare professionals must select an existing appointment before recording a consultation.
 - We assume the system checks whether the healthcare professional is authorized to access the selected appointment.
 - We assume invalid consultation details can be corrected and submitted again.
-- The selected appointment supplies the patient and clinical-record context; the actor does not enter a clinicalRecordID.
-- Unauthorized access returns an error before consultation entry. Rejected details are not saved.
+- The appointment identifies the patient and clinical record, so the user does not enter a clinicalRecordID.
+- Access is checked before consultation entry. Invalid details are not saved.
 - Iteration III uses additionalInformation for free-text notes; payment and prescription tracking are excluded.
 
 ### Manage Healthcare Professional
@@ -58,7 +58,7 @@ Modelling assumptions for the four SSDs below.
 
 - The administrative staff member already has permission to register patients.
 - The system generates the unique patientID and returns it after successful registration.
-- Successful registration creates the patient and associated clinical record. Rejected input creates neither.
+- Registration creates both the patient and clinical record. Invalid input creates neither.
 - Personal and available insurance information are submitted together.
 - First name, last name, date of birth, and phone number are required. The date of birth must be valid and not in the future; the phone number must contain digits only. Insurance is optional, but both its number and type are required when supplied.
 
@@ -78,7 +78,7 @@ Modelling assumptions for the four SSDs below.
 - The patient, professional, clinic, and service remain the same.
 - The requester supplies the appointmentID and proposed new date/time together.
 - A failed request preserves the original date/time.
-- Only confirmed appointments without an arrival or consultation may be rescheduled. Successful rescheduling preserves the appointment ID and confirmed status, rechecks conflicts and resource availability, and moves resource reservations to the new interval.
+- Only confirmed appointments without an arrival or consultation can be rescheduled. Rescheduling keeps the appointment ID and confirmed status. It checks for conflicts and available resources, then moves the resource reservations to the new time.
 
 ### Established Requirements (Not Assumptions)
 
@@ -121,10 +121,10 @@ Requirements from the Iteration III handout, iCal Integration (page 3):
 - Produce an `.ics` file. Exclude RAMQ numbers, insurance information, diagnoses, and other confidential medical details from every export.
 - Also exclude patient names when exporting a professional's calendar. The feature exports a file for later import; it does not directly send data to a calendar service.
 
-Existing SSD choices retained and clarified:
+SSD behaviour:
 
-- No matching appointments produces a dedicated response instead of a successful-file confirmation.
-- Invalid export inputs or file-creation failure produce a failure response with a reason.
+- If no appointments match, the system reports this and creates no file.
+- If the inputs are invalid or the file cannot be created, the system explains the error.
 - The actor is already authenticated and authorized; login is outside the SSD.
 
 ## Waitlist domain model
@@ -136,10 +136,10 @@ Existing SSD choices retained and clarified:
 
 - The console starts in the administrative staff session. Staff, professionals, and patients have separate menus and record-access restrictions. Switching sessions selects an already-authorized actor for the demonstration; it is not authentication.
 - Professionals can create referrals, record consultations for their assigned appointments, request follow-ups, and view clinical records for patients they treat. Patients can access only their own bookings and information. Calendar export is available to staff.
-- Application records are stored in SQLite at `data/clinic.db` and retained across restarts. CSV import is explicit and is not needed to reload saved records.
-- Patients, referrals, appointments, consultations, follow-ups, waitlists, arrivals, resource reservations, and activity logs are persisted. Activity logs record actor, action, and record identifiers rather than clinical notes.
-- Booking, cancellation, and rescheduling use mapper operations to validate constraints and save related changes transactionally. Failed changes preserve the original booking. Professional updates cannot invalidate referrals used by existing bookings; availability with appointment history cannot be deleted.
-- Cancellation checks eligible waitlisted patients for staff to contact by phone. Booking or rescheduling into a matching slot marks applicable waitlist requests as booked. Staff can remove requests or change their priority.
+- Records are saved in SQLite at `data/clinic.db` and kept after restarting. CSV files are imported only when requested; saved records load automatically.
+- Patients, referrals, appointments, consultations, follow-ups, waitlists, arrivals, resource reservations, and activity logs are saved. Logs contain user IDs, actions, and record IDs, without clinical notes.
+- Booking, cancellation, and rescheduling check the rules and save related changes together. If a change fails, the original booking is kept. Professional updates must keep existing appointment referrals valid. Availability with appointment history cannot be deleted.
+- Cancellation finds matching waitlisted patients for staff to call. Booking or rescheduling into a matching slot marks those waitlist requests as booked. Staff can remove requests or change their priority.
 - Payment, invoice, and prescription tracking are excluded. Consultation `additionalInformation` stores free-text notes for additional details.
 
 ## Scheduling and clinical workflow details
@@ -161,10 +161,10 @@ Existing SSD choices retained and clarified:
 ## Calendar export behaviour and validation
 
 - Staff select exactly one professional, patient, or referral kind (`ProfessionalReferral` or `SpecialityReferral`). Referrals can be created through the professional menu.
-- Export reads persisted bookings as well as bookings made in the current session. Only confirmed appointments on or after the selected start date are included; cancelled appointments are excluded.
+- Export includes saved bookings and bookings made in the current session. It includes only confirmed appointments on or after the selected start date.
 - Appointment dates/times and the default start date use `America/Montreal`. Start-date filtering includes that entire date and later dates. Output times are UTC.
 - Every export includes the appointment identifier, times, professional type and specialties, and clinic address. Professional calendars use `Appointment` as the event title; patient and referral-type exports name the treating professional in the title. Patient names, contact and insurance information, diagnoses, and referral reasons are omitted in every mode.
 - No matches produces a message and leaves the output file untouched. The console confirms overwrites. Custom output folders must already exist and be writable.
 - Calendar export creates a local `.ics` file for manual import into a calendar application. It does not synchronize online calendars or restore application data. Cancellation does not update previously exported files or imported events.
-- Appointment IDs are persisted and used in calendar UIDs, so re-exporting the same appointment preserves its identity across application restarts.
-- Imports into Apple Calendar, Google Calendar, and Outlook remain unverified. Automated parsing and console tests do not replace these application-level checks.
+- Calendar UIDs use saved appointment IDs, so the same appointment keeps the same UID after restarting and exporting again.
+- Importing into Apple Calendar, Google Calendar, and Outlook still needs manual testing. Automated tests check the calendar files and console workflows.

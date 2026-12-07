@@ -82,7 +82,7 @@ Tests cover referrals, calendar contents/privacy, SQLite restarts, consultation 
 
 ## Final submission artifacts
 
-All files under `artifacts/` are the final versions submitted for Iteration IV. The links below identify the artifacts to grade.
+All files in `artifacts/` are final for Iteration IV. They are linked below.
 
 | Artifact | Final version |
 |---|---|
