@@ -6,6 +6,10 @@ SOEN342: Software Requirements and Deployment
 - Sia Shah (40275251)
 - Maëlys Arnaud (40278798)
 
+## Demo video
+
+Watch the [SOEN342 demo on YouTube](https://www.youtube.com/watch?v=ou42mqNCek4).
+
 ## Project documents
 
 - [Requirements](artifacts/initial-requirements.md)
