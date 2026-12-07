@@ -36,6 +36,10 @@ Records are saved automatically in `data/clinic.db` and remain after exit. Exist
 
 The supplied `availability.csv` contains the eight sample slots from Iteration II, page 4. Import it once to create the professionals, specialties, clinic and availability. Register patients, book appointments and add waitlist requests through the menus; the handout's patient, booking and waitlist tables are not supported CSV import formats. Iteration III adds persistence, so restarting keeps this data rather than starting empty again.
 
+## User Guide
+
+For console menu descriptions, step-by-step workflows, input formats, file handling and troubleshooting, refer to the [Console User Guide](USER_GUIDE.md).
+
 ## Workflows
 
 The console starts as administrative staff. Choose **Switch role** to select an already-authorized professional or patient for the demo (**20** in the staff menu). The initial staff member is `Demo staff`; **19** in the staff menu registers another staff member. Each role has its own menu numbered consecutively from **1**. **0** always exits; use the numbers displayed for your current role. Patients can only access their own bookings and information. Professionals can record consultations for their assigned appointments and view clinical records for patients they treat. Login remains outside the PoC, as assumed in the SSDs; the session selector is not authentication.
@@ -69,10 +73,6 @@ Rescheduling keeps the appointment ID, patient, professional, clinic, service an
 Resources are optional until assigned to a service through **18** in the staff menu. Configure them before booking that service. Every required resource must cover the appointment interval and be free; reservations are checked across professionals and clinics. Rescheduling moves the reservations and cancellation frees them. Professional and resource periods share the `Availability` table; each period has exactly one owner.
 
 Consultations, follow-up requirements, waitlists, arrivals, resource reservations and activity logs are persisted with the existing records. Activity logs contain actor/action/record identifiers, not clinical notes. The diagrams retain their existing layout, with corrected fields and methods plus the supporting arrival and activity-log tables. Earlier PoC limitations are labelled historical.
-
-## User Guide
-
-For console menu descriptions, step-by-step workflows, input formats, file handling and troubleshooting, refer to the [Console User Guide](USER_GUIDE.md).
 
 ## Calendar export
 
