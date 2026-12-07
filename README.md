@@ -70,7 +70,7 @@ Rescheduling keeps the appointment ID, patient, professional, clinic, service an
 
 Resources are optional until assigned to a service through **18** in the staff menu. Configure them before booking that service. Every required resource must cover the appointment interval and be free; reservations are checked across professionals and clinics. Rescheduling moves the reservations and cancellation frees them. Professional and resource periods share the `Availability` table; each period has exactly one owner.
 
-Consultations, follow-up requirements, waitlists, arrivals, resource reservations and activity logs are persisted with the existing records. Activity logs contain actor/action/record identifiers, not clinical notes. The diagrams retain their existing layout, with corrected fields and methods plus the supporting arrival and activity-log tables. Earlier PoC limitations are labelled historical.
+Consultations, follow-up requirements, waitlists, arrivals, resource reservations and activity logs are persisted with the existing records. Activity logs contain actor/action/record identifiers, not clinical notes. The final artifacts are linked below.
 
 ## Calendar export
 
@@ -89,3 +89,24 @@ Exports include appointment IDs, times, professional type/speciality and clinic 
 On Windows: `.\mvnw.cmd test`.
 
 Tests cover referrals, calendar contents/privacy, SQLite restarts, consultation access, follow-ups, cancellation, rescheduling, waitlist eligibility and ordering, arrivals, patient search, professional updates, resource conflicts, transaction rollback, and console workflows. Imports into Apple Calendar, Google Calendar and Outlook still need manual checking.
+
+## Final submission artifacts
+
+All files in `artifacts/` are final for Iteration IV. They are linked below.
+
+| Artifact | Final version |
+|---|---|
+| Requirements analysis | [Requirements](artifacts/initial-requirements.md) |
+| Use-case diagram | [Use-case diagram](artifacts/use-case-diagram.png) |
+| UML domain model | [Domain model](artifacts/uml-domain-model.png) |
+| Fully dressed use cases | [Book Appointment](artifacts/FullyDressedUseCases/BookAppointment.md), [Create Referral](artifacts/FullyDressedUseCases/CreateReferral.md), [Record Consultation](artifacts/FullyDressedUseCases/RecordConsultation.md) |
+| System sequence diagrams | [SSDs](artifacts/SSDs/) |
+| System operation contracts | [Operation contracts](artifacts/SystemOperationContracts/) |
+| Modelling assumptions | [Assumptions and notes](artifacts/assumptions-and-notes.md) |
+| UML interaction diagrams | [Interaction diagrams](artifacts/InteractionDiagrams/) |
+| UML class diagrams | [Main class diagram](artifacts/ClassDiagrams/uml-class-diagram.png), [mapper connections](artifacts/ClassDiagrams/mapper-connections.png), [reading guide](artifacts/ClassDiagrams/README.md) |
+| System data model | [Data model](artifacts/system-data-model.png) |
+| OCL constraints | [Object Constraint Language](artifacts/object-constraint-language.pdf) |
+| Final implementation | [Source code](src/), [tests](tests/), and the run instructions above |
+
+[Team workflow](.github/CONTRIBUTING.md) describes the contribution process.
