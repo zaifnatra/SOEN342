@@ -8,25 +8,23 @@ SOEN342: Software Requirements and Deployment
 
 ## Run the PoC
 
-Requires JDK 17+ on PATH or configured through `JAVA_HOME`. The Maven wrapper downloads Maven and dependencies on the first run. No separate Maven installation or VS Code extension is needed.
+### First-time setup
 
-macOS / Linux:
+Install [JDK 17](https://adoptium.net/temurin/releases/?version=17); Maven downloads automatically on the first run (internet required).
 
-```bash
-bash run.sh
-```
+### Start the application
 
-Windows (PowerShell or Command Prompt):
-
-```powershell
-.\run.bat
-```
+From the project folder, run `bash run.sh` on macOS/Linux or `.\run.bat` on Windows.
 
 Import availability with **1**. Press Enter for `availability.csv`, or enter `availability-second-clinic.csv`. Files must be inside `data/`. Register a fictional patient with **3**, then book with **6**. Each availability interval is one appointment slot. Dates use `YYYY-MM-DD`; times use 24-hour `HH:MM`.
 
 Records are saved automatically in `data/clinic.db` and remain after exit. Existing databases gain the new tables without deleting their records. CSV import/export still covers professional availability only. Build output goes into `target/`.
 
 The supplied `availability.csv` contains the eight sample slots from Iteration II, page 4. Import it once to create the professionals, specialties, clinic and availability. Register patients, book appointments and add waitlist requests through the menus; the handout's patient, booking and waitlist tables are not supported CSV import formats. Iteration III adds persistence, so restarting keeps this data rather than starting empty again.
+
+### Reset the database
+
+Close the app, then run `bash reset-db.sh` on macOS/Linux or `.\reset-db.bat` on Windows from the project folder; **all saved records are deleted**, but CSV files are kept.
 
 ## Workflows
 
