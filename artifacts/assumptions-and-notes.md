@@ -1,7 +1,5 @@
 # SSD Assumptions and Notes
 
-These notes describe the final submission. SSD assumptions are grouped by contributor and use case.
-
 The SSDs assume the user already has permission to use the system. The console lets the user select a staff, professional, or patient session, then limits actions and records by role. The application does not verify identity or provide a login.
 
 ## Sia
@@ -34,8 +32,6 @@ The SSDs assume the user already has permission to use the system. The console l
 - We assume the system validates follow-up requirements and allows invalid requests to be corrected.
 
 ## Huzaifa
-
-Modelling assumptions for the four SSDs below.
 
 ### Shared Assumptions
 
