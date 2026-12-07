@@ -10,24 +10,11 @@ SOEN342: Software Requirements and Deployment
 
 ### First-time setup
 
-1. Install [JDK 17](https://adoptium.net/temurin/releases/?version=17) if you don't already have it, then restart your terminal or VS Code.
-2. Open a terminal in the project folder and run the command below for your operating system.
-
-Maven downloads automatically on the first run, so you'll need internet access. No VS Code extension is required. If Java gives an error, see [Setup troubleshooting](#setup-troubleshooting).
+Install [JDK 17](https://adoptium.net/temurin/releases/?version=17); Maven downloads automatically on the first run (internet required).
 
 ### Start the application
 
-macOS / Linux:
-
-```bash
-bash run.sh
-```
-
-Windows (PowerShell or Command Prompt):
-
-```powershell
-.\run.bat
-```
+From the project folder, run `bash run.sh` on macOS/Linux or `.\run.bat` on Windows.
 
 Import availability with **1**. Press Enter for `availability.csv`, or enter `availability-second-clinic.csv`. Files must be inside `data/`. Register a fictional patient with **3**, then book with **6**. Each availability interval is one appointment slot. Dates use `YYYY-MM-DD`; times use 24-hour `HH:MM`.
 
@@ -35,41 +22,9 @@ Records are saved automatically in `data/clinic.db` and remain after exit. Exist
 
 The supplied `availability.csv` contains the eight sample slots from Iteration II, page 4. Import it once to create the professionals, specialties, clinic and availability. Register patients, book appointments and add waitlist requests through the menus; the handout's patient, booking and waitlist tables are not supported CSV import formats. Iteration III adds persistence, so restarting keeps this data rather than starting empty again.
 
-### Reset the database (start fresh)
+### Reset the database
 
-Exit the application with **0** in every terminal running it, then run one command from the project folder. **This permanently deletes all saved app records**, including patients, bookings and imported availability. Copy `data/clinic.db` elsewhere first if you want to keep a backup.
-
-macOS / Linux (including the VS Code terminal):
-
-```bash
-bash reset-db.sh
-```
-
-Windows (PowerShell or Command Prompt):
-
-```powershell
-.\reset-db.bat
-```
-
-These scripts remove `data/clinic.db` and its SQLite journal files; CSV files are kept. No additional tools are required, and running the command again on an already-reset database is safe. Start the app with `bash run.sh` or `.\run.bat` to recreate the database, then use **1** to import availability again.
-
-### Setup troubleshooting
-
-- **`mvn: command not found` / `mvn` is not recognized:** use `./mvnw -v` on macOS/Linux or `.\mvnw.cmd -v` on Windows from the repository folder. A global `mvn` command is not required.
-- **`release version 17 not supported`:** Maven is using a JDK that cannot compile for Java 17. Check the wrapper's `-v` output, install JDK 17 if needed, and update `JAVA_HOME` and `PATH` to that installation. Reopen the terminal, verify the version again, and retry the run command above.
-- **`java` / `javac` is not found, or `JAVA_HOME` is invalid:** install a JDK and ensure `JAVA_HOME` points to its installation folder and `PATH` includes its `bin` folder.
-- **Maven suggests `-X`:** first check the Java version as above. If the build still fails, run `./mvnw -X compile` on macOS/Linux or `.\mvnw.cmd -X compile` on Windows to get the full debug log.
-
-On macOS, after installing JDK 17, select it in the same terminal where you run the app (including VS Code):
-
-```bash
-export JAVA_HOME=$(/usr/libexec/java_home -v 17)
-export PATH="$JAVA_HOME/bin:$PATH"
-bash mvnw -v
-bash run.sh
-```
-
-Confirm the wrapper reports **Java version: 17** (or newer). Keep the `=` immediately after `JAVA_HOME`, with no spaces around it. These settings apply to the current terminal session.
+Close the app, then run `bash reset-db.sh` on macOS/Linux or `.\reset-db.bat` on Windows from the project folder; **all saved records are deleted**, but CSV files are kept.
 
 ## Workflows
 
