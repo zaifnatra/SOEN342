@@ -6,6 +6,18 @@ SOEN342: Software Requirements and Deployment
 - Sia Shah (40275251)
 - Maëlys Arnaud (40278798)
 
+## Demo video
+
+Watch the [SOEN342 demo on YouTube](https://www.youtube.com/watch?v=ou42mqNCek4).
+
+## Project documents
+
+- [Requirements](artifacts/initial-requirements.md)
+- [SSD assumptions](artifacts/assumptions-and-notes.md)
+- [Interaction diagrams](artifacts/InteractionDiagrams/README.md)
+- [Class diagrams](artifacts/ClassDiagrams/README.md)
+- [Team workflow](.github/CONTRIBUTING.md)
+
 ## Run the PoC
 
 ### First-time setup
@@ -25,6 +37,10 @@ The supplied `availability.csv` contains the eight sample slots from Iteration I
 ### Reset the database
 
 Close the app, then run `bash reset-db.sh` on macOS/Linux or `.\reset-db.bat` on Windows from the project folder; **all saved records are deleted**, but CSV files are kept.
+
+## User Guide
+
+For console menu descriptions, step-by-step workflows, input formats, file handling and troubleshooting, refer to the [Console User Guide](USER_GUIDE.md).
 
 ## Workflows
 
@@ -98,8 +114,3 @@ All files in `artifacts/` are final for Iteration IV. They are linked below.
 | Final implementation | [Source code](src/), [tests](tests/), and the run instructions above |
 
 [Team workflow](.github/CONTRIBUTING.md) describes the contribution process.
-
-
-## User Guide
-
-For console menu descriptions, step-by-step workflows, input formats, file handling and troubleshooting, refer to the [Console User Guide](USER_GUIDE.md).
